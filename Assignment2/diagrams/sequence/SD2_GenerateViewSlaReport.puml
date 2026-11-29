@@ -1,0 +1,91 @@
+@startuml SD2_GenerateViewSlaReport
+title SD2 - Generate and View SLA Reports (different months, on demand for a past month)
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber "<b>0."
+
+actor "admin : SystemAdministrator" as AD
+boundary "reportScreen : ReportScreen" as RS
+control "reportClientCtrl : ReportClientController" as RCC
+control "client : CrisisSyncClient" as NC
+control "server : CrisisSyncServer" as SRV
+control "reportCtrl : ReportController" as RPC
+control "generator : SlaReportGenerator" as GEN
+control "eventDao : EventDAO" as ED
+control "reportDao : ReportDAO" as RD
+
+AD -> RS : openReports()
+activate RS
+RS -> RCC : requestReportList()
+activate RCC
+RCC -> NC : sendToServer(GET_REPORT_LIST)
+activate NC
+NC -> SRV : handleMessageFromClient(GET_REPORT_LIST, conn)
+deactivate NC
+activate SRV
+SRV -> RPC : getStoredReports(userId)
+activate RPC
+RPC -> RD : findAllReports()
+activate RD
+RD --> RPC : reports : List<SlaReport>
+deactivate RD
+RPC --> SRV : reports
+deactivate RPC
+SRV -> NC : sendToClient(REPORT_LIST, reports)
+activate NC
+NC -> RCC : handleServerMessage(reportList)
+deactivate NC
+RCC -> RS : showReportList(reports)
+
+loop for each month the administrator selects
+  AD -> RS : selectMonth(month)
+  RS -> RCC : requestSlaReport(month)
+  RCC -> NC : sendToServer(GET_SLA_REPORT, month)
+  activate NC
+  NC -> SRV : handleMessageFromClient(GET_SLA_REPORT, conn)
+  deactivate NC
+  SRV -> RPC : getSlaReport(month, userId)
+  activate RPC
+
+  alt user role != SYSTEM_ADMINISTRATOR
+    RPC --> SRV : result : ReportResult(UNAUTHORIZED)
+  else month is current or future month
+    RPC --> SRV : result : ReportResult(INVALID_MONTH)
+  else report for month already stored
+    RPC -> RD : findReport(month)
+    activate RD
+    RD --> RPC : report
+    deactivate RD
+    RPC --> SRV : result : ReportResult(OK, report)
+  else report not stored - generate on demand for a past month
+    RPC -> GEN : generate(month)
+    activate GEN
+    GEN -> ED : findClosedEventsWithCompletedTask(month)
+    activate ED
+    ED --> GEN : events
+    deactivate ED
+    create entity "pastReport : SlaReport" as PREP
+    GEN -> PREP : <<create>> SlaReport(month, statsByType)
+    GEN --> RPC : pastReport
+    deactivate GEN
+    RPC -> RD : saveReport(pastReport)
+    activate RD
+    deactivate RD
+    RPC --> SRV : result : ReportResult(OK, pastReport)
+  end
+  deactivate RPC
+
+  SRV -> NC : sendToClient(SLA_REPORT_RESULT, result)
+  activate NC
+  NC -> RCC : handleServerMessage(result)
+  deactivate NC
+  alt result.status == OK
+    RCC -> RS : showSlaReport(report)
+  else else
+    RCC -> RS : showError(result.message)
+  end
+end
+deactivate SRV
+deactivate RCC
+deactivate RS
+@enduml

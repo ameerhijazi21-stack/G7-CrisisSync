@@ -1,0 +1,188 @@
+@startuml SD1_ReserveResourcePackage
+title SD1 - Reserve Resource Package (incl. Race Condition, Cancel Task, Report Completion)
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber "<b>0."
+
+actor "dispatcherA : Dispatcher" as DA
+boundary "screenA : ReservationScreen" as SA
+control "ctrlA : ReservationClientController" as CA
+control "clientA : CrisisSyncClient" as NA
+
+actor "dispatcherB : Dispatcher" as DB
+boundary "screenB : ReservationScreen" as SB
+control "clientB : CrisisSyncClient" as NB
+
+actor "commander : FieldCommander" as FC
+boundary "completionScreen : TaskCompletionScreen" as TS
+
+control "server : CrisisSyncServer" as SRV
+control "resCtrl : ReservationController" as RC
+control "taskDao : TaskDAO" as TD
+control "resDao : ResourceDAO" as RD
+entity "task : Task" as T
+
+== Common: Dispatcher A selects a Ready task and a package ==
+DA -> SA : selectTask(taskId)
+activate SA
+DA -> SA : selectResources(resourceIds)
+DA -> SA : clickReserve()
+SA -> CA : requestReservation(taskId, resourceIds)
+activate CA
+create entity "request : Message" as MSG
+CA -> MSG : <<create>> Message(RESERVE_PACKAGE, payload)
+CA -> NA : sendToServer(request)
+activate NA
+NA -> SRV : handleMessageFromClient(request, connA)
+deactivate NA
+activate SRV
+SRV -> RC : reservePackage(taskId, resourceIds, userId)
+activate RC
+RC -> TD : beginTransaction()
+activate TD
+deactivate TD
+RC -> TD : lockTask(taskId)
+activate TD
+TD --> RC : task
+deactivate TD
+RC -> RD : lockResources(resourceIds)
+activate RD
+note right of RD
+  SELECT ... FROM Resource
+  WHERE resource_id IN (...)
+  ORDER BY resource_id
+  FOR UPDATE
+end note
+RD --> RC : resources : List<Resource>
+deactivate RD
+
+alt task.state == READY and all resources AVAILABLE
+  RC -> T : activate()
+  activate T
+  deactivate T
+  RC -> RD : markReserved(resourceIds, taskId)
+  activate RD
+  loop for each resource in package
+    create entity "record : AssignmentRecord" as AR
+    RD -> AR : <<create>> AssignmentRecord(taskId, resourceId, now)
+  end
+  deactivate RD
+  RC -> TD : commit()
+  activate TD
+  deactivate TD
+  RC --> SRV : result : ReservationResult(SUCCESS, task)
+  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  activate SRV #LightGreen
+  SRV -> NA : handleMessageFromServer(TASK_UPDATED)
+  activate NA
+  NA -> CA : handleServerMessage(update)
+  CA -> SA : refreshTask(task)
+  CA -> SA : showReservationSuccess(task)
+  deactivate NA
+  SRV -> NB : handleMessageFromServer(TASK_UPDATED)
+  activate NB
+  NB -> SB : refreshTask(task)
+  deactivate NB
+  deactivate SRV
+
+else race condition: dispatcherB reserves the same resource at the same moment
+  DB -> SB : clickReserve()
+  activate SB
+  SB -> NB : sendToServer(requestB)
+  activate NB
+  NB -> SRV : handleMessageFromClient(requestB, connB)
+  deactivate NB
+  note over SRV, RD
+    Request A already holds the row locks (FOR UPDATE).
+    Request B waits until transaction A commits.
+  end note
+  RC -> TD : commit()
+  activate TD
+  deactivate TD
+  RC --> SRV : resultA : ReservationResult(SUCCESS, task)
+  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  SRV -> RC : reservePackage(taskIdB, resourceIds, userIdB)
+  RC -> RD : lockResources(resourceIds)
+  activate RD
+  RD --> RC : resources (status = RESERVED)
+  deactivate RD
+  RC -> TD : rollback()
+  activate TD
+  deactivate TD
+  RC --> SRV : resultB : ReservationResult(CONFLICT, takenResources)
+  SRV -> NB : sendToClient(RESERVATION_CONFLICT, takenResources)
+  activate NB
+  NB -> SB : showConflictAlert(takenResources)
+  deactivate NB
+  deactivate SB
+
+else dispatcherA cancels the task
+  DA -> SA : clickCancelTask(taskId)
+  SA -> CA : requestTaskCancellation(taskId)
+  CA -> NA : sendToServer(cancelRequest)
+  activate NA
+  NA -> SRV : handleMessageFromClient(cancelRequest, connA)
+  deactivate NA
+  SRV -> RC : cancelTask(taskId, userId)
+  RC -> TD : findDependentTasks(taskId)
+  activate TD
+  TD --> RC : dependents : List<Task>
+  deactivate TD
+  RC -> T : cancel()
+  activate T
+  deactivate T
+  RC -> RD : releaseResources(taskId)
+  activate RD
+  RD -> AR : close(now)
+  deactivate RD
+  RC -> TD : commit()
+  activate TD
+  deactivate TD
+  RC --> SRV : result : ReservationResult(CANCELLED, task)
+  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+
+else field commander reports task completion
+  FC -> TS : clickReportCompletion(taskId)
+  activate TS
+  note right of TS
+    Runs on the commander's station
+    (same client classes as station A)
+  end note
+  TS -> CA : requestTaskCompletion(taskId)
+  CA -> NA : sendToServer(completeRequest)
+  activate NA
+  NA -> SRV : handleMessageFromClient(completeRequest, connC)
+  deactivate NA
+  SRV -> RC : completeTask(taskId, userId)
+  RC -> TD : lockTask(taskId)
+  activate TD
+  TD --> RC : task
+  deactivate TD
+  opt user is not the assigned commander or a resource is missing
+    RC -> TD : rollback()
+    RC --> SRV : result : ReservationResult(REJECTED, reason)
+    SRV -> NA : sendToClient(COMPLETION_REJECTED, reason)
+  end
+  RC -> T : complete(now)
+  activate T
+  deactivate T
+  RC -> RD : releaseResources(taskId)
+  activate RD
+  RD -> AR : close(now)
+  deactivate RD
+  RC -> TD : updateDependentTasks(taskId)
+  activate TD
+  deactivate TD
+  RC -> TD : commit()
+  activate TD
+  deactivate TD
+  RC --> SRV : result : ReservationResult(COMPLETED, task)
+  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  deactivate TS
+end
+
+deactivate RC
+deactivate SRV
+deactivate CA
+deactivate SA
+@enduml
