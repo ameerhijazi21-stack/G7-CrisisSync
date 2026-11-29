@@ -1,5 +1,5 @@
 @startuml SD2_GenerateViewSlaReport
-title SD2 - Generate and View SLA Reports (scheduled + on demand for a past month)
+title SD2 - Generate and View SLA Reports (different months, on demand for a past month)
 skinparam sequenceMessageAlign center
 skinparam responseMessageBelowArrow true
 autonumber "<b>0."
@@ -9,39 +9,11 @@ boundary "reportScreen : ReportScreen" as RS
 control "reportClientCtrl : ReportClientController" as RCC
 control "client : CrisisSyncClient" as NC
 control "server : CrisisSyncServer" as SRV
-control "scheduler : MonthlyScheduler" as SCH
 control "reportCtrl : ReportController" as RPC
 control "generator : SlaReportGenerator" as GEN
 control "eventDao : EventDAO" as ED
 control "reportDao : ReportDAO" as RD
 
-== Part 1: automatic generation of last month's report (1st of month, 02:00) ==
-activate SCH
-SCH -> RPC : generateSlaReport(previousMonth)
-activate RPC
-RPC -> GEN : generate(previousMonth)
-activate GEN
-GEN -> ED : findClosedEventsWithCompletedTask(previousMonth)
-activate ED
-ED --> GEN : events : List<Event>
-deactivate ED
-loop for each event in events
-  GEN -> GEN : calculateHandlingTime(event)
-end
-create entity "report : SlaReport" as REP
-GEN -> REP : <<create>> SlaReport(previousMonth, statsByType)
-opt events is empty
-  GEN -> REP : setMessage("No qualifying events for this period")
-end
-GEN --> RPC : report
-deactivate GEN
-RPC -> RD : saveReport(report)
-activate RD
-deactivate RD
-deactivate RPC
-deactivate SCH
-
-== Part 2: administrator views reports of different months ==
 AD -> RS : openReports()
 activate RS
 RS -> RCC : requestReportList()

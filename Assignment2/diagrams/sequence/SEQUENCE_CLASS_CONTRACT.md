@@ -23,9 +23,9 @@ Give this list to whoever draws the Class Diagram.
 |---|---|---|
 | CrisisSyncServer | control, extends AbstractServer (OCSF) | handleMessageFromClient(msg, client); sendToAllClients(msg), sendToClient inherited |
 | ReservationController | control | reservePackage(taskId, resourceIds, userId) : ReservationResult, cancelTask(taskId, userId) : ReservationResult, completeTask(taskId, userId) : ReservationResult |
-| ReportController | control | generateSlaReport(month), getStoredReports(userId) : List<SlaReport>, getSlaReport(month, userId) : ReportResult |
+| ReportController | control | getStoredReports(userId) : List<SlaReport>, getSlaReport(month, userId) : ReportResult |
 | SlaReportGenerator | control (Strategy: implements ReportGenerator) | generate(month) : SlaReport, calculateHandlingTime(event) : Duration |
-| MonthlyScheduler | control | (triggers generateSlaReport on the 1st, 02:00) |
+
 
 ## server.dao
 | Class | Methods |
