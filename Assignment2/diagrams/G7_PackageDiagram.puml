@@ -1,0 +1,78 @@
+@startuml G7_PackageDiagram
+title CrisisSync - Package Diagram (Layered ECB Architecture)
+
+' Packages and dependencies only.
+' The classes already exist in the Class Diagram; move them into these
+' packages in Visual Paradigm (Model Explorer) so they are not duplicated.
+
+skinparam packageStyle folder
+skinparam shadowing false
+
+package client {
+  package boundary as CB {
+  }
+  package control as CC {
+  }
+}
+
+package common {
+  package protocol as CP {
+  }
+  package entity as CE {
+  }
+}
+
+package server {
+  package boundary as SB {
+  }
+  package control as SC {
+  }
+  package dao as SD {
+  }
+}
+
+package ocsf as OCSF <<library>> {
+  package client as OCL {
+  }
+  package server as OSV {
+  }
+}
+
+package javafx as FX <<library>> {
+}
+
+package jdbc as JDBC <<library>> {
+}
+
+' ---- client side ----
+CB ..> CC   : <<import>>
+CB ..> FX   : <<import>>
+CC ..> CP   : <<import>>
+CC ..> CE   : <<import>>
+CC ..> OCL  : <<import>>
+
+' ---- server side ----
+SB ..> SC   : <<import>>
+SB ..> FX   : <<import>>
+SC ..> SD   : <<import>>
+SC ..> CP   : <<import>>
+SC ..> CE   : <<import>>
+SC ..> OSV  : <<import>>
+SD ..> CE   : <<import>>
+SD ..> JDBC : <<access>>
+
+' ---- common ----
+CP ..> CE   : <<import>>
+
+note as N1
+  Layering rules
+  1. Dependencies point only downward:
+     boundary -> control -> dao / common -> libraries. No cycles.
+  2. boundary never depends on entity, dao or jdbc (ECB).
+  3. Only server.dao accesses jdbc (<<access>> = private import).
+  4. common.* depends on no client or server package.
+  5. Controllers update screens through ReservationView, ReportView
+     and ServerEventListener (Observer): control never imports boundary.
+end note
+
+@enduml
