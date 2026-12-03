@@ -1,0 +1,500 @@
+@startuml
+
+' =========================================================
+' ENUMS
+' =========================================================
+
+enum UserRole {
+    SYSTEM_ADMINISTRATOR
+    LOGISTICS_OFFICER
+    DISPATCHER
+    FIELD_COMMANDER
+    FIELD_CREW_MEMBER
+}
+
+enum PersonnelRole {
+    PARAMEDIC
+    HEAVY_EQUIPMENT_OPERATOR
+    FIREFIGHTER
+    HAZMAT_SPECIALIST
+    RESCUER
+    FIELD_COMMANDER
+}
+
+enum PersonnelStatus {
+    AVAILABLE
+    RESERVED
+    UNAVAILABLE
+}
+
+enum EquipmentType {
+    AMBULANCE
+    FIRE_TRUCK
+    BULLDOZER
+    DECONTAMINATION_TENT
+    GENERATOR
+}
+
+enum EquipmentStatus {
+    AVAILABLE
+    RESERVED
+    MAINTENANCE
+}
+
+enum TaskStatus {
+    BLOCKED
+    READY
+    ACTIVE
+    COMPLETED
+    CANCELLED
+}
+
+enum EventType {
+    BUILDING_COLLAPSE
+    FIRE
+    TRAFFIC_ACCIDENT
+    HAZMAT_LEAK
+    NATURAL_DISASTER
+}
+
+enum EventStatus {
+    OPEN
+    CANCELLED
+    CLOSED
+}
+
+' =========================================================
+' CLIENT - BOUNDARY
+' =========================================================
+
+class LoginView <<boundary>> {
+    +login(username : String, password : String)
+    +showLoginError(message : String)
+}
+
+class DispatcherView <<boundary>> {
+    +showEvents()
+    +showEventDetails(event : Event)
+    +showTaskTree(event : Event)
+    +showResourceStatus()
+    +openEvent()
+    +cancelEvent()
+    +closeEvent()
+}
+
+class TaskView <<boundary>> {
+    +showTask(task : Task)
+    +showTaskStatus(status : TaskStatus)
+    +showDependencies()
+    +reportTaskCompletion()
+}
+
+class ResourceView <<boundary>> {
+    +showPersonnel()
+    +showEquipment()
+    +showResourceStatus()
+}
+
+' =========================================================
+' CLIENT - CONTROLLERS
+' =========================================================
+
+class LoginController <<control>> {
+    +login(username : String, password : String)
+    +handleLoginResult()
+}
+
+class DispatcherController <<control>> {
+    +openEvent()
+    +cancelEvent()
+    +closeEvent()
+    +requestResourceAllocation()
+    +refreshEventStatus()
+}
+
+class TaskController <<control>> {
+
+    +createTask()
+    +changeDependencies()
+    +activateTask()
+    +completeTask()
+    +cancelTask()
+}
+
+class ResourceController <<control>>{
+
+    +getAvailablePersonnel()
+    +getAvailableEquipment()
+    +requestAllocation()
+}
+
+' =========================================================
+' CLIENT NETWORK
+' =======================
+
+class CrisisClient <<control>> {
+    +openConnection()
+    +closeConnection()
+    +sendToServer(message : Object)
+    +handleMessageFromServer(message : Object)
+    +connectionClosed()
+    +connectionException()
+}
+
+abstract class AbstractClient <<control>> {
+    +openConnection()
+    +closeConnection()
+    +sendToServer(message : Object)
+    +handleMessageFromServer(message : Object)
+}
+
+' =========================================================
+' SERVER
+' =========================================================
+
+class CrisisServer <<control>>  {
+
+    +listen()
+    +stopListening()
+    +close()
+    +sendToAllClients(message : Object)
+    +handleMessageFromClient(message : Object)
+    +clientConnected(client : ConnectionToClient)
+    +clientDisconnected(client : ConnectionToClient)
+}
+
+abstract class AbstractServer <<control>> {
+
+    +listen()
+    +stopListening()
+    +close()
+    +sendToAllClients(message : Object)
+    +handleMessageFromClient(message : Object)
+}
+
+class ConnectionToClient <<control>> {
+
+    +sendToClient(message : Object)
+    +close()
+    +getInetAddress()
+    +getInfo()
+    +setInfo()
+}
+
+' =========================================================
+' SERVER - CONTROLLERS
+' =========================================================
+
+class AuthenticationController <<control>>  {
+
+    +authenticate(username : String, password : String)
+    +checkUserRole()
+}
+
+class EventController <<control>>  {
+    +openEvent(event : Event)
+    +cancelEvent(event : Event)
+    +closeEvent(event : Event)
+    +calculateEventCost(event : Event)
+    +requestSettlement(event : Event)
+}
+
+class TaskControllerServer <<control>>  {
+
+    +createTask(task : Task)
+    +changeDependencies(task : Task)
+    +validateDependencies()
+    +updateTaskStatus(task : Task)
+    +completeTask(task : Task)
+    +releaseResources(task : Task)
+}
+
+class ResourceControllerServer <<control>> {
+
+    +reserveResources(package : ResourcePackage)
+    +releaseResources(package : ResourcePackage)
+    +checkAvailability()
+    +updateResourceStatus()
+}
+
+class AllocationController <<control>> {
+
+    +allocateResources(criteria : String)
+    +tryAlternative()
+}
+
+' =========================================================
+' STRATEGY PATTERN
+' =========================================================
+
+interface AllocationStrategy <<control>> {
+
+    +findBestResources(resources : List)
+}
+
+class NearestAvailableStrategy <<control>>   {
+
+    +findBestResources(resources : List)
+}
+
+AllocationStrategy <|.. NearestAvailableStrategy
+
+' =========================================================
+' ENTITY CLASSES
+' =========================================================
+
+class User <<entity>> {
+
+    -username : String
+    -password : String
+    -role : UserRole
+    +authenticate()
+}
+
+class Personnel <<entity>> {
+
+    -personnelId : String
+    -name : String
+    -role : PersonnelRole
+    -currentLocation : String
+    -status : PersonnelStatus
+    +isAvailable()
+    +reserve()
+    +release()
+    +setStatus(status : PersonnelStatus)
+}
+
+class Equipment <<entity>> {
+
+    -equipmentId : String
+    -type : EquipmentType
+    -currentLocation : String
+    -status : EquipmentStatus
+    +isAvailable()
+    +reserve()
+    +release()
+    +reportBreakdown()
+}
+
+class ResourcePackage <<entity>> {
+
+    -packageId : String
+    +addPersonnel(person : Personnel)
+    +addEquipment(equipment : Equipment)
+    +getResources()
+}
+
+class Event <<entity>> {
+    -eventId : String
+    -name : String
+    -type : EventType
+    -location : String
+    -startTime : DateTime
+    -endTime : DateTime
+    -status : EventStatus
+    +open()
+    +cancel()
+    +close()
+}
+
+class Task <<entity>> {
+
+    -taskId : String
+    -name : String
+    -estimatedDuration : int
+    -status : TaskStatus
+    +activate()
+    +complete()
+    +cancel()
+    +isReady()
+}
+
+class TaskDependency  <<entity>> {
+
+    -dependencyId : String
+    +isCompleted()
+}
+
+class AuditLog  <<entity>> {
+    -logId : String
+    -action : String
+    -timestamp : DateTime
+    -username : String
+    +recordAction()
+}
+
+class Settlement  <<entity>> {
+    -settlementId : String
+    -amount : double
+    -approved : boolean
+    -transactionToken : String
+    +approve()
+    +reject()
+}
+
+' =========================================================
+' DATA ACCESS - SERVER
+' =========================================================
+
+class DatabaseConnection <<control>> {
+
+    +getConnection()
+    +beginTransaction()
+    +commit()
+    +rollback()
+}
+
+class UserDAO <<control>> {
+
+    +findUser(username : String)
+    +saveUser(user : User)
+}
+
+class EventDAO  <<control>> {
+    +save(event : Event)
+    +findById(eventId : String)
+    +update(event : Event)
+}
+
+class TaskDAO  <<control>> {
+    +save(task : Task)
+    +findById(taskId : String)
+    +update(task : Task)
+}
+
+class ResourceDAO  <<control>> {
+    +findAvailablePersonnel()
+    +findAvailableEquipment()
+    +lockResources()
+    +updateResourceStatus()
+}
+
+class AuditLogDAO  <<control>> {
+    +save(log : AuditLog)
+}
+
+class SettlementDAO  <<control>> {
+    +save(settlement : Settlement)
+    +findByEvent(eventId : String)
+}
+
+' =========================================================
+' EXTERNAL SYSTEM
+' =========================================================
+
+class SettlementSystem <<boundary>>  {
+
+    +sendSettlementRequest()
+    +receiveApproval()
+    +receiveTransactionToken()
+}
+
+' =========================================================
+' INHERITANCE - OCSF
+' =========================================================
+
+CrisisClient --|> AbstractClient
+CrisisServer --|> AbstractServer
+
+' =========================================================
+' CLIENT BOUNDARY -> CLIENT CONTROL
+' =========================================================
+
+LoginView -- LoginController : uses
+DispatcherView -- DispatcherController : uses
+TaskView -- TaskController : uses
+ResourceView -- ResourceController : uses
+
+' =========================================================
+' CLIENT CONTROL -> CLIENT NETWORK
+' =========================================================
+
+LoginController -- CrisisClient : sends requests
+DispatcherController -- CrisisClient : sends requests
+TaskController -- CrisisClient : sends requests
+ResourceController -- CrisisClient : sends requests
+
+' =========================================================
+' SERVER NETWORK
+' =========================================================
+
+CrisisServer -- ConnectionToClient : manages
+
+CrisisServer -- AuthenticationController : delegates
+CrisisServer -- EventController : delegates
+CrisisServer -- TaskControllerServer : delegates
+CrisisServer -- ResourceControllerServer : delegates
+CrisisServer -- AllocationController : delegates
+
+' =========================================================
+' SERVER CONTROLLERS -> ENTITIES
+' =========================================================
+
+AuthenticationController -- User : authenticates
+
+EventController -- Event : manages
+EventController -- Settlement : manages
+
+TaskControllerServer -- Task : manages
+TaskControllerServer -- TaskDependency : manages
+TaskControllerServer -- ResourcePackage : manages
+
+ResourceControllerServer -- Personnel : manages
+ResourceControllerServer -- Equipment : manages
+ResourceControllerServer -- ResourcePackage : manages
+
+AllocationController -- AllocationStrategy : uses
+AllocationController -- ResourcePackage : allocates
+
+' =========================================================
+' DATABASE ACCESS
+' =========================================================
+
+AuthenticationController -- UserDAO : uses
+EventController -- EventDAO : uses
+TaskControllerServer -- TaskDAO : uses
+ResourceControllerServer -- ResourceDAO : uses
+EventController -- SettlementDAO : uses
+
+AuthenticationController -- AuditLogDAO : records
+EventController -- AuditLogDAO : records
+TaskControllerServer -- AuditLogDAO : records
+ResourceControllerServer -- AuditLogDAO : records
+
+DatabaseConnection -- UserDAO
+DatabaseConnection -- EventDAO
+DatabaseConnection -- TaskDAO
+DatabaseConnection -- ResourceDAO
+DatabaseConnection -- AuditLogDAO
+DatabaseConnection -- SettlementDAO
+
+' =========================================================
+' ENTITY RELATIONSHIPS
+' =========================================================
+
+Event "1" *-- "1..*" Task : contains
+
+Task "1" *-- "1" ResourcePackage : requires
+
+ResourcePackage "1" o-- "0..*" Personnel : contains
+ResourcePackage "1" o-- "0..*" Equipment : contains
+
+Task "1" -- "1" Personnel : commander
+
+Task "0..*" -- "0..*" Task : depends on
+
+Event "1" -- "0..*" AuditLog : has
+Task "1" -- "0..*" AuditLog : generates
+
+Event "1" -- "0..1" Settlement : has
+
+User "1" -- "0..1" Personnel : may represent
+
+' =========================================================
+' EXTERNAL SETTLEMENT
+' =========================================================
+
+EventController -- SettlementSystem : requests settlement
+
+
+@enduml
