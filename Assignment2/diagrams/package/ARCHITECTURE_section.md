@@ -1,6 +1,6 @@
 ## Package Diagram
 
-![CrisisSync Package Diagram](diagrams/G7_PackageDiagram.png)
+![CrisisSync Package Diagram](Assignment2/diagrams/package/G7_PackageDiagram.png)
 
 The system is split into three top-level packages that follow the ECB layers, plus the infrastructure libraries.
 

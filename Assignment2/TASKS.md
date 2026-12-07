@@ -73,16 +73,16 @@ Documentation + model file + build.
 
 | File | What to do |
 |---|---|
-| `/ARCHITECTURE.md` (repo root) | Group details + responsibility table; PNG of every diagram (paths below); Design Pattern explanation (where, which requirement); Race Condition mechanism (optimistic locking, the SQL above). Reuse `Assignment2/diagrams/ARCHITECTURE_PackageDiagram_section.md`. |
-| `Assignment2/diagrams/CrissSyncclass.png` | Export of the Class diagram. |
+| `/ARCHITECTURE.md` (repo root) | Group details + responsibility table; PNG of every diagram (paths below); Design Pattern explanation (where, which requirement); Race Condition mechanism (optimistic locking, the SQL above). Reuse `Assignment2/diagrams/package/ARCHITECTURE_section.md`. |
+| `Assignment2/diagrams/class/G7_ClassDiagram.png` | Export of the Class diagram. |
 | `G7_Assignment2.vpp` | One model file with all diagrams (Activity, Class, Sequence, Package). |
 | `Assignment2/prototype/README.md` | Keep the run instructions up to date. |
 
 Diagram paths for ARCHITECTURE.md:
 - `Assignment2/diagrams/activity/AD1_ReserveResources.png`, `AD2_SlaReport.png` (Ayham)
-- `Assignment2/diagrams/CrissSyncclass.png` (Oudai)
+- `Assignment2/diagrams/class/G7_ClassDiagram.png` (Oudai)
 - `Assignment2/diagrams/sequence/SD1_ReserveResourcePackage.png`, `SD2_GenerateViewSlaReport.png` (Ameer, uploaded)
-- `Assignment2/diagrams/G7_PackageDiagram.png` (Mohamed, uploaded)
+- `Assignment2/diagrams/package/G7_PackageDiagram.png` (Mohamed, uploaded)
 
 ---
 
