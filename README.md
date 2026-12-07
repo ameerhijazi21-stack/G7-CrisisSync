@@ -16,3 +16,4 @@ CrisisSync is an emergency-management system: events, task dependency trees (DAG
 ## Contents
 
 - [`Assignment1/`](Assignment1/) – Use case model and requirements engineering
+- [`Assignment2/`](Assignment2/) – UML model (ECB), distributed prototype, SCRUM. Task split: [`Assignment2/TASKS.md`](Assignment2/TASKS.md)
