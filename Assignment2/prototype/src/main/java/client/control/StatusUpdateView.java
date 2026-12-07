@@ -11,4 +11,7 @@ public interface StatusUpdateView {
 
     /** Alert: another client won the race. */
     void showConflict(String message);
+
+    /** A row changed on the server (any client). Lets the panel refresh the selected row's version. */
+    default void rowUpdated(EquipmentRow row) { }
 }
