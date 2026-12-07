@@ -11,8 +11,8 @@ Course 61756 – Engineering Methods for Software Systems Development, ORT Braud
 | Oudai Jumaa | 206977902 | Oudai.Jumaa@e.braude.ac.il | Class diagram (ECB, Design Pattern); ARCHITECTURE.md; unified VP model; JAR build |
 | Mohamed Diab | 325555217 | Mohamed.diab2@e.braude.ac.il | Package diagram; JavaFX client screens (connect, equipment table); server monitor |
 
-**Product Owner:** TODO
-**Scrum Master:** TODO
+**Product Owner:** Mohamed Diab – owns the Product Backlog and priorities, accepts finished items against the requirements.
+**Scrum Master:** Ameer Hijazi – runs the sprints, keeps this file and the repository up to date, removes blockers.
 
 ## Product Backlog (up to Assignment 3)
 
