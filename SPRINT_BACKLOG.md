@@ -50,9 +50,9 @@ Hours are filled in by each member for his own tasks.
 
 | Task | Owner | Hours | Status |
 |---|---|---|---|
-| SD1 – reserve resource package incl. Race Condition | Ameer | TODO | Done |
-| SD2 – generate and view SLA reports | Ameer | TODO | Done |
-| Class list required by the sequence diagrams (contract) | Ameer | TODO | Done |
+| SD1 – reserve resource package incl. Race Condition | Ameer | 6 | Done |
+| SD2 – generate and view SLA reports | Ameer | 4 | Done |
+| Class list required by the sequence diagrams (contract) | Ameer | 2 | Done |
 | Package diagram (layered ECB) | Mohamed | TODO | Done |
 | Class diagram (ECB) + Design Pattern | Oudai | TODO | Done |
 | Activity diagrams 1–2 | Ayham | TODO | Carried over |
@@ -62,8 +62,8 @@ Hours are filled in by each member for his own tasks.
 
 | Task | Owner | Hours | Status |
 |---|---|---|---|
-| Shared prototype skeleton, SQL script, task split | Ameer | TODO | Done |
-| Live sync – BroadcastController, status update panel | Ameer | TODO | Done |
+| Shared prototype skeleton, SQL script, task split | Ameer | 5 | Done |
+| Live sync – BroadcastController, status update panel | Ameer | 4 | Done |
 | Align Class diagram with sequence diagrams | Oudai | TODO | In progress |
 | Activity diagrams 1–2 | Ayham | TODO | In progress |
 | Optimistic locking, event log | Ayham | TODO | In progress |
