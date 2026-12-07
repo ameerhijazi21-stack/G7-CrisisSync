@@ -5,8 +5,7 @@
 ## Setup (once)
 1. Install BellSoft Liberica **Full** JDK 25 (includes JavaFX) and MySQL.
 2. Run `db/crisissync_proto.sql` in MySQL Workbench on the server computer.
-3. Put the course OCSF jar in `lib/ocsf.jar`.
-4. Open this folder in IntelliJ IDEA as a Maven project.
+3. Open this folder in IntelliJ IDEA as a Maven project.
 
 ## Build
 ```
@@ -35,3 +34,4 @@ Enter the server computer's IP and the port on the connect screen. All computers
 | `server.boundary` | `ServerMonitorScreen`, `EventLogPanel` |
 | `server.control` | `CrisisSyncServer` (OCSF), `ConnectionTracker`, `EquipmentQueryController`, `EquipmentUpdateController`, `BroadcastController`, `EventLog`, `ServerEvents`, `ServerEventListener`, `ClientInfo`, `LogEntry` |
 | `server.dao` | `DBConnection`, `EquipmentDAO`, `EquipmentUpdateDAO` |
+| `ocsf.client`, `ocsf.server` | Course OCSF core classes from Tutorial 5 (`braude-ocsf-plus`) – do not edit |

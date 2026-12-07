@@ -23,7 +23,7 @@ Message types (do not rename): `GET_EQUIPMENT_LIST, EQUIPMENT_LIST, UPDATE_STATU
 
 Controllers never call screens directly – screens implement `EquipmentView`, `StatusUpdateView`, `ServerEventListener` (Observer).
 
-**Everyone, once:** put the course OCSF jar in `Assignment2/prototype/lib/ocsf.jar`, run `db/crisissync_proto.sql` in MySQL Workbench, open `Assignment2/prototype` in IntelliJ as a Maven project with Liberica Full JDK 25.
+**Everyone, once:** run `db/crisissync_proto.sql` in MySQL Workbench and open `Assignment2/prototype` in IntelliJ as a Maven project with Liberica Full JDK 25. OCSF is already included (the 3 core classes from Tutorial 5 in `src/main/java/ocsf` – do not edit them).
 
 ---
 
