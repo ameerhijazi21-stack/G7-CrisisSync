@@ -6,10 +6,10 @@ Course 61756 – Engineering Methods for Software Systems Development, ORT Braud
 
 | Full name | ID | College email | Area of responsibility |
 |---|---|---|---|
-| Ameer Hijazi | TODO | ameer.hijazi@e.braude.ac.il | Sequence diagrams; OCSF broadcast (live sync); SCRUM documentation |
-| Ayham Awad | TODO | TODO | Activity diagrams; Race Condition prevention (optimistic locking); server event log |
-| Oudai Jumaa | TODO | oudai.jumaa@e.braude.ac.il | Class diagram (ECB, Design Pattern); ARCHITECTURE.md; unified VP model; JAR build |
-| Mohamed Diab | TODO | mohamed.diab2@e.braude.ac.il | Package diagram; JavaFX client screens (connect, equipment table); server monitor |
+| Ameer Hijazi | 213910532 | ameer.hijazi@e.braude.ac.il | Sequence diagrams; OCSF broadcast (live sync); SCRUM documentation |
+| Ayham Awad | 213040876 | Aiham.Awad@e.braude.ac.il | Activity diagrams; Race Condition prevention (optimistic locking); server event log |
+| Oudai Jumaa | 206977902 | Oudai.Jumaa@e.braude.ac.il | Class diagram (ECB, Design Pattern); ARCHITECTURE.md; unified VP model; JAR build |
+| Mohamed Diab | 325555217 | Mohamed.diab2@e.braude.ac.il | Package diagram; JavaFX client screens (connect, equipment table); server monitor |
 
 **Product Owner:** TODO
 **Scrum Master:** TODO
