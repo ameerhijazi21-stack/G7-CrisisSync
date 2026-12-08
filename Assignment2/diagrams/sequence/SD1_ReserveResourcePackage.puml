@@ -11,6 +11,7 @@ control "clientA : CrisisSyncClient" as NA
 
 actor "dispatcherB : Dispatcher" as DB
 boundary "screenB : ReservationScreen" as SB
+control "ctrlB : ReservationClientController" as CB
 control "clientB : CrisisSyncClient" as NB
 
 actor "commander : FieldCommander" as FC
@@ -62,11 +63,11 @@ alt task.state == READY and all resources AVAILABLE
   deactivate T
   RC -> RD : markReserved(resourceIds, taskId)
   activate RD
+  deactivate RD
   loop for each resource in package
     create entity "record : AssignmentRecord" as AR
-    RD -> AR : <<create>> AssignmentRecord(taskId, resourceId, now)
+    RC -> AR : <<create>> AssignmentRecord(taskId, resourceId, now)
   end
-  deactivate RD
   RC -> TD : commit()
   activate TD
   deactivate TD
@@ -81,14 +82,19 @@ alt task.state == READY and all resources AVAILABLE
   deactivate NA
   SRV -> NB : handleMessageFromServer(TASK_UPDATED)
   activate NB
-  NB -> SB : refreshTask(task)
+  NB -> CB : handleServerMessage(update)
+  CB -> SB : refreshTask(task)
   deactivate NB
   deactivate SRV
 
 else race condition: dispatcherB reserves the same resource at the same moment
   DB -> SB : clickReserve()
   activate SB
-  SB -> NB : sendToServer(requestB)
+  SB -> CB : requestReservation(taskIdB, resourceIds)
+  activate CB
+  create entity "requestB : Message" as MSGB
+  CB -> MSGB : <<create>> Message(RESERVE_PACKAGE, payload)
+  CB -> NB : sendToServer(requestB)
   activate NB
   NB -> SRV : handleMessageFromClient(requestB, connB)
   deactivate NB
@@ -102,6 +108,9 @@ else race condition: dispatcherB reserves the same resource at the same moment
   RC --> SRV : resultA : ReservationResult(SUCCESS, task)
   SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
   SRV -> RC : reservePackage(taskIdB, resourceIds, userIdB)
+  RC -> TD : beginTransaction()
+  activate TD
+  deactivate TD
   RC -> RD : lockResources(resourceIds)
   activate RD
   RD --> RC : resources (status = RESERVED)
@@ -110,10 +119,12 @@ else race condition: dispatcherB reserves the same resource at the same moment
   activate TD
   deactivate TD
   RC --> SRV : resultB : ReservationResult(CONFLICT, takenResources)
-  SRV -> NB : sendToClient(RESERVATION_CONFLICT, takenResources)
+  SRV -> NB : handleMessageFromServer(RESERVATION_CONFLICT)
   activate NB
-  NB -> SB : showConflictAlert(takenResources)
+  NB -> CB : handleServerMessage(conflict)
+  CB -> SB : showConflictAlert(takenResources)
   deactivate NB
+  deactivate CB
   deactivate SB
 
 else dispatcherA cancels the task
@@ -133,8 +144,8 @@ else dispatcherA cancels the task
   deactivate T
   RC -> RD : releaseResources(taskId)
   activate RD
-  RD -> AR : close(now)
   deactivate RD
+  RC -> AR : close(now)
   RC -> TD : commit()
   activate TD
   deactivate TD
@@ -158,26 +169,29 @@ else field commander reports task completion
   activate TD
   TD --> RC : task
   deactivate TD
-  opt user is not the assigned commander or a resource is missing
+  alt user is not the assigned commander or a resource is missing
     RC -> TD : rollback()
+    activate TD
+    deactivate TD
     RC --> SRV : result : ReservationResult(REJECTED, reason)
-    SRV -> NA : sendToClient(COMPLETION_REJECTED, reason)
+    SRV -> NA : handleMessageFromServer(COMPLETION_REJECTED)
+  else user is the assigned commander and resources are present
+    RC -> T : complete(now)
+    activate T
+    deactivate T
+    RC -> RD : releaseResources(taskId)
+    activate RD
+    deactivate RD
+    RC -> AR : close(now)
+    RC -> TD : updateDependentTasks(taskId)
+    activate TD
+    deactivate TD
+    RC -> TD : commit()
+    activate TD
+    deactivate TD
+    RC --> SRV : result : ReservationResult(COMPLETED, task)
+    SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
   end
-  RC -> T : complete(now)
-  activate T
-  deactivate T
-  RC -> RD : releaseResources(taskId)
-  activate RD
-  RD -> AR : close(now)
-  deactivate RD
-  RC -> TD : updateDependentTasks(taskId)
-  activate TD
-  deactivate TD
-  RC -> TD : commit()
-  activate TD
-  deactivate TD
-  RC --> SRV : result : ReservationResult(COMPLETED, task)
-  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
   deactivate TS
 end
 

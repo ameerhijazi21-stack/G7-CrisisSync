@@ -31,7 +31,7 @@ RD --> RPC : reports : List<SlaReport>
 deactivate RD
 RPC --> SRV : reports
 deactivate RPC
-SRV -> NC : sendToClient(REPORT_LIST, reports)
+SRV -> NC : handleMessageFromServer(REPORT_LIST)
 activate NC
 NC -> RCC : handleServerMessage(reportList)
 deactivate NC
@@ -75,13 +75,13 @@ loop for each month the administrator selects
   end
   deactivate RPC
 
-  SRV -> NC : sendToClient(SLA_REPORT_RESULT, result)
+  SRV -> NC : handleMessageFromServer(SLA_REPORT_RESULT)
   activate NC
   NC -> RCC : handleServerMessage(result)
   deactivate NC
   alt result.status == OK
     RCC -> RS : showSlaReport(report)
-  else else
+  else result.status != OK
     RCC -> RS : showError(result.message)
   end
 end
