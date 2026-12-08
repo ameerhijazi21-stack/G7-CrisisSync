@@ -1,0 +1,148 @@
+
+@startuml AD2_SlaReport
+
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam activityBackgroundColor white
+skinparam activityBorderColor black
+skinparam activityDiamondBackgroundColor white
+skinparam activityDiamondBorderColor black
+skinparam ArrowColor black
+skinparam swimlaneBorderColor black
+
+|ReportController|
+|Monthly Scheduler|
+|System Administrator|
+|SlaReportGenerator|
+|ReportClientController|
+
+|ReportController|
+start
+
+if (Trigger source?) then ([scheduled])
+
+    |Monthly Scheduler|
+    :Trigger on day 1 of each month at 02:00;
+    :Select previous calendar month;
+
+else ([on demand])
+
+    |System Administrator|
+    :Select month and request SLA report;
+
+    |ReportController|
+    :Verify administrator role;
+
+    if (Authorized?) then ([administrator])
+    else ([other role])
+        :Audit and reject request;
+        stop
+    endif
+
+    if (Past month?) then ([past month])
+    else ([current or future month])
+        :Return invalid month error;
+        stop
+    endif
+
+    :Look up stored report;
+
+endif
+
+|ReportController|
+
+if (On-demand request with stored report?) then ([report found])
+
+    :Use stored report;
+
+else ([generation required])
+
+    :Initialize retry count to 0;
+
+    repeat
+
+        |SlaReportGenerator|
+        :Load events finally closed in the report month
+        with at least one Completed task;
+
+        if (Data loaded?) then ([data loaded])
+
+            if (Qualifying events?) then ([one or more events])
+
+                :Calculate time from opening
+                to last Completed task;
+
+                :Load SLA targets and compare handling times;
+
+                fork
+                    :Count events by type and overall;
+                fork again
+                    :Average handling time by type and overall;
+                fork again
+                    :Calculate SLA compliance by type and overall;
+                end fork
+
+                :Build SLA report;
+
+            else ([no qualifying events])
+
+                :Build zero-count report:
+                No qualifying events for this period;
+
+            endif
+
+            if (Complete report built?) then ([complete report])
+
+                |ReportController|
+                :Store complete report atomically;
+
+                if (Attempt successful?) then ([complete report stored])
+
+                    :Make saved report available;
+                    break
+
+                else ([attempt failed])
+                endif
+
+            else ([build failed])
+            endif
+
+        else ([data load failed])
+        endif
+
+        |ReportController|
+        :Discard attempt result\nPreserve existing reports;
+
+        if (Fewer than 3 retries?) then ([retries remaining])
+
+            :Wait 10 minutes;
+            :Increment retry count;
+
+        else ([retries exhausted])
+
+            :Alert System Administrator;
+            stop
+
+        endif
+
+    repeat while (Retry generation?) is ([retry]) not ([exit])
+
+    if (On-demand request?) then ([on demand])
+    else ([scheduled])
+        stop
+    endif
+
+endif
+
+|ReportController|
+:Return report to authorized requester;
+
+|ReportClientController|
+:Display SLA report in ReportScreen;
+
+|System Administrator|
+:View SLA metrics;
+
+stop
+
+@enduml
