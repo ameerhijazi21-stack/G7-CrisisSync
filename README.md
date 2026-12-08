@@ -11,7 +11,7 @@ CrisisSync is an emergency-management system: events, task dependency trees (DAG
 | Member | GitHub |
 |---|---|
 | Ameer Hijazi | ameerhijazi21-stack |
-| Ayham Awad | |
+| Ayham Awad | Aihamx28 |
 | Oudai Jumaa | OudaiJumaa212 |
 | Mohamed Diab | mohameddiab2 |
 
