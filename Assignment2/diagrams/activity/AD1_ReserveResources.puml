@@ -1,0 +1,164 @@
+
+@startuml AD1_ReserveResources
+
+title AD1 - Reserve Resources
+
+skinparam shadowing false
+skinparam backgroundColor white
+
+|Dispatcher|
+start
+
+:Select task and reservation mode;
+
+if (Reservation mode?) then (manual)
+    :Select requested resources;
+else (automatic)
+    :Choose allocation criterion;
+endif
+
+|ReservationController|
+
+:Check task status;
+
+if (Task Ready?) then (Ready)
+
+    if (Automatic allocation?) then (automatic)
+        :Initialize retries and select candidate package;
+    else (manual)
+        :Use requested package;
+    endif
+
+    if (Complete candidate found?) then (candidate found)
+
+        :Use the candidate package;
+
+        repeat
+
+            :Begin SQL transaction;
+            :Lock resource rows and check availability;
+
+            if (All resources available under lock?) then (all available)
+
+                :Reserve package and open assignment records;
+                :Set task Active and commit;
+                break
+
+            else (at least one unavailable)
+
+                :Roll back the entire transaction;
+
+                if (Automatic conflict and retries remaining?) then (automatic conflict and fewer than two retries)
+
+                    :Replace only resources taken by another reservation;
+
+                    if (Complete replacement package found?) then (replacement package found)
+
+                        :Increment alternative attempt count;
+
+                    else (no complete alternative)
+
+                        |CrisisSyncServer|
+                        :Report that no alternative package was found;
+
+                        |Dispatcher|
+                        :Receive rejection;
+                        stop
+
+                    endif
+
+                else (otherwise)
+
+                    |CrisisSyncServer|
+                    :Report unavailable resources or exhausted automatic retries;
+
+                    |Dispatcher|
+                    :Receive rejection;
+                    stop
+
+                endif
+
+            endif
+
+            |ReservationController|
+
+        repeat while (Retry reservation?) is (retry)
+        -> reservation committed;
+
+    else (no candidate found)
+
+        |CrisisSyncServer|
+        :Send rejection because no package was found;
+
+        |Dispatcher|
+        :Receive rejection;
+        stop
+
+    endif
+
+else (not Ready)
+
+    |CrisisSyncServer|
+    :Send rejection because task is not Ready;
+
+    |Dispatcher|
+    :Receive rejection;
+    stop
+
+endif
+
+|CrisisSyncServer|
+
+fork
+    :Confirm reservation to requester;
+fork again
+    :Broadcast task and resource changes;
+end fork
+
+|FieldCommander|
+
+:Perform task and report completion;
+
+|ReservationController|
+
+:Begin completion transaction and lock task;
+
+if (Requester is the assigned Field Commander?) then (authorized)
+
+    if (Task Active and resources present or waived?) then (completion allowed)
+
+        :Mark task Completed and record finish time;
+        :Release reserved resources and close assignment records;
+        :Reevaluate dependent tasks;
+        :Commit successful completion;
+
+        |CrisisSyncServer|
+        :Broadcast status changes;
+
+    else (completion blocked)
+
+        |ReservationController|
+        :Rollback and reject invalid completion;
+
+        |CrisisSyncServer|
+        :Send completion rejection;
+
+    endif
+
+else (unauthorized)
+
+    |ReservationController|
+    :Rollback and audit unauthorized request;
+
+    |CrisisSyncServer|
+    :Send completion rejection;
+
+endif
+
+|FieldCommander|
+
+:Review result;
+
+stop
+
+@enduml
