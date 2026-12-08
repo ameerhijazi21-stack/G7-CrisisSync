@@ -1,5 +1,7 @@
 @startuml
 
+
+
 ' =========================================================
 ' ENUMS
 ' =========================================================
@@ -41,12 +43,19 @@ enum EquipmentStatus {
     MAINTENANCE
 }
 
-enum TaskStatus {
+enum TaskState {
     BLOCKED
     READY
     ACTIVE
     COMPLETED
     CANCELLED
+}
+
+enum ResourceStatus {
+    AVAILABLE
+    RESERVED
+    UNAVAILABLE
+    FAULTY
 }
 
 enum EventType {
@@ -62,6 +71,28 @@ enum EventStatus {
     CANCELLED
     CLOSED
 }
+
+enum MessageType {
+    RESERVE_PACKAGE
+    CANCEL_TASK
+    COMPLETE_TASK
+    TASK_UPDATED
+    RESERVATION_CONFLICT
+    COMPLETION_REJECTED
+    GET_REPORT_LIST
+    REPORT_LIST
+    GET_SLA_REPORT
+    SLA_REPORT_RESULT
+}
+
+enum ResultStatus {
+    SUCCESS
+    CONFLICT
+    CANCELLED
+    COMPLETED
+    REJECTED
+}
+
 
 ' =========================================================
 ' CLIENT - BOUNDARY
@@ -84,7 +115,7 @@ class DispatcherView <<boundary>> {
 
 class TaskView <<boundary>> {
     +showTask(task : Task)
-    +showTaskStatus(status : TaskStatus)
+    +showTaskStatus(status : TaskState)
     +showDependencies()
     +reportTaskCompletion()
 }
@@ -94,6 +125,31 @@ class ResourceView <<boundary>> {
     +showEquipment()
     +showResourceStatus()
 }
+
+
+
+class ReservationScreen <<boundary>> {
+    +selectTask(taskId)
+    +selectResources(resourceIds)
+    +clickReserve()
+    +clickCancelTask(taskId)
+    +refreshTask(task)
+    +showReservationSuccess(task)
+    +showConflictAlert(takenResources)
+}
+
+class TaskCompletionScreen <<boundary>> {
+    +clickReportCompletion(taskId)
+}
+
+class ReportScreen <<boundary>> {
+    +openReports()
+    +selectMonth(month)
+    +showReportList(reports)
+    +showSlaReport(report)
+    +showError(message)
+}
+
 
 ' =========================================================
 ' CLIENT - CONTROLLERS
@@ -113,7 +169,6 @@ class DispatcherController <<control>> {
 }
 
 class TaskController <<control>> {
-
     +createTask()
     +changeDependencies()
     +activateTask()
@@ -121,59 +176,68 @@ class TaskController <<control>> {
     +cancelTask()
 }
 
-class ResourceController <<control>>{
-
+class ResourceController <<control>> {
     +getAvailablePersonnel()
     +getAvailableEquipment()
     +requestAllocation()
 }
 
-' =========================================================
-' CLIENT NETWORK
-' =======================
 
-class CrisisClient <<control>> {
-    +openConnection()
-    +closeConnection()
-    +sendToServer(message : Object)
-    +handleMessageFromServer(message : Object)
-    +connectionClosed()
-    +connectionException()
+
+class ReservationClientController <<control>> {
+    +requestReservation(taskId, resourceIds)
+    +requestTaskCancellation(taskId)
+    +requestTaskCompletion(taskId)
+    +handleServerMessage(msg)
 }
+
+class ReportClientController <<control>> {
+    +requestReportList()
+    +requestSlaReport(month)
+    +handleServerMessage(msg)
+}
+
+
+' =========================================================
+' CLIENT NETWORK - OCSF
+' =========================================================
 
 abstract class AbstractClient <<control>> {
     +openConnection()
     +closeConnection()
-    +sendToServer(message : Object)
-    +handleMessageFromServer(message : Object)
+    +sendToServer(msg)
 }
 
+class CrisisSyncClient <<control>> {
+    +handleMessageFromServer(msg)
+    +connectionClosed()
+    +connectionException(exception)
+}
+
+CrisisSyncClient --|> AbstractClient
+
+
 ' =========================================================
-' SERVER
+' SERVER - OCSF
 ' =========================================================
 
-class CrisisServer <<control>>  {
-
+abstract class AbstractServer <<control>> {
     +listen()
     +stopListening()
     +close()
-    +sendToAllClients(message : Object)
-    +handleMessageFromClient(message : Object)
+    +sendToClient(msg)
+}
+
+class CrisisSyncServer <<control>> {
+    +handleMessageFromClient(msg, client)
+    +sendToAllClients(msg)
     +clientConnected(client : ConnectionToClient)
     +clientDisconnected(client : ConnectionToClient)
 }
 
-abstract class AbstractServer <<control>> {
-
-    +listen()
-    +stopListening()
-    +close()
-    +sendToAllClients(message : Object)
-    +handleMessageFromClient(message : Object)
-}
+CrisisSyncServer --|> AbstractServer
 
 class ConnectionToClient <<control>> {
-
     +sendToClient(message : Object)
     +close()
     +getInetAddress()
@@ -181,17 +245,17 @@ class ConnectionToClient <<control>> {
     +setInfo()
 }
 
+
 ' =========================================================
 ' SERVER - CONTROLLERS
 ' =========================================================
 
-class AuthenticationController <<control>>  {
-
+class AuthenticationController <<control>> {
     +authenticate(username : String, password : String)
     +checkUserRole()
 }
 
-class EventController <<control>>  {
+class EventController <<control>> {
     +openEvent(event : Event)
     +cancelEvent(event : Event)
     +closeEvent(event : Event)
@@ -199,8 +263,7 @@ class EventController <<control>>  {
     +requestSettlement(event : Event)
 }
 
-class TaskControllerServer <<control>>  {
-
+class TaskControllerServer <<control>> {
     +createTask(task : Task)
     +changeDependencies(task : Task)
     +validateDependencies()
@@ -210,7 +273,6 @@ class TaskControllerServer <<control>>  {
 }
 
 class ResourceControllerServer <<control>> {
-
     +reserveResources(package : ResourcePackage)
     +releaseResources(package : ResourcePackage)
     +checkAvailability()
@@ -218,33 +280,62 @@ class ResourceControllerServer <<control>> {
 }
 
 class AllocationController <<control>> {
-
     +allocateResources(criteria : String)
     +tryAlternative()
 }
 
+
+
+class ReservationController <<control>> {
+    +reservePackage(taskId, resourceIds, userId) : ReservationResult
+    +cancelTask(taskId, userId) : ReservationResult
+    +completeTask(taskId, userId) : ReservationResult
+}
+
+
+
+class ReportController <<control>> {
+    +getStoredReports(userId) : List<SlaReport>
+    +getSlaReport(month, userId) : ReportResult
+}
+
+
 ' =========================================================
-' STRATEGY PATTERN
+' DESIGN PATTERN - STRATEGY
 ' =========================================================
 
 interface AllocationStrategy <<control>> {
-
     +findBestResources(resources : List)
 }
 
-class NearestAvailableStrategy <<control>>   {
-
+class NearestAvailableStrategy <<control>> {
     +findBestResources(resources : List)
 }
 
-AllocationStrategy <|.. NearestAvailableStrategy
+NearestAvailableStrategy --|> AllocationStrategy
+
+interface ReportGenerator <<control>> {
+    +generate(month) : SlaReport
+}
+
+class SlaReportGenerator <<control>> {
+    +generate(month) : SlaReport
+    +calculateHandlingTime(event) : Duration
+}
+
+SlaReportGenerator --|> ReportGenerator
+
+AllocationController -- AllocationStrategy : uses
+ReportController -- ReportGenerator : uses
+
+
+
 
 ' =========================================================
 ' ENTITY CLASSES
 ' =========================================================
 
 class User <<entity>> {
-
     -username : String
     -password : String
     -role : UserRole
@@ -252,7 +343,6 @@ class User <<entity>> {
 }
 
 class Personnel <<entity>> {
-
     -personnelId : String
     -name : String
     -role : PersonnelRole
@@ -265,7 +355,6 @@ class Personnel <<entity>> {
 }
 
 class Equipment <<entity>> {
-
     -equipmentId : String
     -type : EquipmentType
     -currentLocation : String
@@ -276,8 +365,12 @@ class Equipment <<entity>> {
     +reportBreakdown()
 }
 
-class ResourcePackage <<entity>> {
+class Resource <<entity>> {
+    -resourceId : String
+    -status : ResourceStatus
+}
 
+class ResourcePackage <<entity>> {
     -packageId : String
     +addPersonnel(person : Personnel)
     +addEquipment(equipment : Equipment)
@@ -298,24 +391,55 @@ class Event <<entity>> {
 }
 
 class Task <<entity>> {
-
     -taskId : String
     -name : String
     -estimatedDuration : int
     -status : TaskStatus
     +activate()
-    +complete()
     +cancel()
+    +complete(time)
     +isReady()
 }
 
-class TaskDependency  <<entity>> {
-
+class TaskDependency <<entity>> {
     -dependencyId : String
     +isCompleted()
 }
 
-class AuditLog  <<entity>> {
+class AssignmentRecord <<entity>> {
+    -taskId : String
+    -resourceId : String
+    -start : DateTime
+    +AssignmentRecord(taskId, resourceId, start)
+    +close(end)
+}
+
+class SlaReport <<entity>> {
+    -month : String
+    -statsByType : Map
+    +SlaReport(month, statsByType)
+    +setMessage(text)
+}
+
+class Message <<entity>> {
+    -type : MessageType
+    -payload : Object
+    +Message(type : MessageType, payload : Object)
+}
+
+class ReservationResult <<entity>> {
+    -status : ResultStatus
+    -task : Task
+    -takenResources : List
+}
+
+class ReportResult <<entity>> {
+    -status : String
+    -report : SlaReport
+    -message : String
+}
+
+class AuditLog <<entity>> {
     -logId : String
     -action : String
     -timestamp : DateTime
@@ -323,7 +447,7 @@ class AuditLog  <<entity>> {
     +recordAction()
 }
 
-class Settlement  <<entity>> {
+class Settlement <<entity>> {
     -settlementId : String
     -amount : double
     -approved : boolean
@@ -332,12 +456,12 @@ class Settlement  <<entity>> {
     +reject()
 }
 
+
 ' =========================================================
-' DATA ACCESS - SERVER
+' DATA ACCESS - DAO
 ' =========================================================
 
 class DatabaseConnection <<control>> {
-
     +getConnection()
     +beginTransaction()
     +commit()
@@ -345,56 +469,66 @@ class DatabaseConnection <<control>> {
 }
 
 class UserDAO <<control>> {
-
     +findUser(username : String)
     +saveUser(user : User)
 }
 
-class EventDAO  <<control>> {
+class EventDAO <<control>> {
     +save(event : Event)
     +findById(eventId : String)
     +update(event : Event)
+    +findClosedEventsWithCompletedTask(month) : List<Event>
 }
 
-class TaskDAO  <<control>> {
+class TaskDAO <<control>> {
     +save(task : Task)
     +findById(taskId : String)
     +update(task : Task)
+    +beginTransaction()
+    +lockTask(taskId) : Task
+    +findDependentTasks(taskId) : List<Task>
+    +updateDependentTasks(taskId)
+    +commit()
+    +rollback()
 }
 
-class ResourceDAO  <<control>> {
+class ResourceDAO <<control>> {
     +findAvailablePersonnel()
     +findAvailableEquipment()
-    +lockResources()
+    +lockResources(resourceIds) : List<Resource>
+    +markReserved(resourceIds, taskId)
+    +releaseResources(taskId)
     +updateResourceStatus()
 }
 
-class AuditLogDAO  <<control>> {
+class AuditLogDAO <<control>> {
     +save(log : AuditLog)
 }
 
-class SettlementDAO  <<control>> {
+class SettlementDAO <<control>> {
     +save(settlement : Settlement)
     +findByEvent(eventId : String)
 }
+
+' New DAO required by Sequence Diagrams
+
+class ReportDAO <<control>> {
+    +saveReport(report)
+    +findReport(month) : SlaReport
+    +findAllReports() : List<SlaReport>
+}
+
 
 ' =========================================================
 ' EXTERNAL SYSTEM
 ' =========================================================
 
-class SettlementSystem <<boundary>>  {
-
+class SettlementSystem <<boundary>> {
     +sendSettlementRequest()
     +receiveApproval()
     +receiveTransactionToken()
 }
 
-' =========================================================
-' INHERITANCE - OCSF
-' =========================================================
-
-CrisisClient --|> AbstractClient
-CrisisServer --|> AbstractServer
 
 ' =========================================================
 ' CLIENT BOUNDARY -> CLIENT CONTROL
@@ -405,26 +539,45 @@ DispatcherView -- DispatcherController : uses
 TaskView -- TaskController : uses
 ResourceView -- ResourceController : uses
 
+ReservationScreen -- ReservationClientController : uses
+TaskCompletionScreen -- ReservationClientController : uses
+ReportScreen -- ReportClientController : uses
+
+
 ' =========================================================
 ' CLIENT CONTROL -> CLIENT NETWORK
 ' =========================================================
 
-LoginController -- CrisisClient : sends requests
-DispatcherController -- CrisisClient : sends requests
-TaskController -- CrisisClient : sends requests
-ResourceController -- CrisisClient : sends requests
+LoginController -- CrisisSyncClient : sends requests
+DispatcherController -- CrisisSyncClient : sends requests
+TaskController -- CrisisSyncClient : sends requests
+ResourceController -- CrisisSyncClient : sends requests
+
+ReservationClientController -- CrisisSyncClient : sends requests
+ReportClientController -- CrisisSyncClient : sends requests
+
 
 ' =========================================================
-' SERVER NETWORK
+' CLIENT -> SERVER
 ' =========================================================
 
-CrisisServer -- ConnectionToClient : manages
+CrisisSyncClient -- CrisisSyncServer : network communication
 
-CrisisServer -- AuthenticationController : delegates
-CrisisServer -- EventController : delegates
-CrisisServer -- TaskControllerServer : delegates
-CrisisServer -- ResourceControllerServer : delegates
-CrisisServer -- AllocationController : delegates
+
+' =========================================================
+' SERVER NETWORK -> SERVER CONTROLLERS
+' =========================================================
+
+CrisisSyncServer -- ConnectionToClient : manages
+
+CrisisSyncServer -- AuthenticationController : delegates
+CrisisSyncServer -- EventController : delegates
+CrisisSyncServer -- TaskControllerServer : delegates
+CrisisSyncServer -- ResourceControllerServer : delegates
+CrisisSyncServer -- AllocationController : delegates
+CrisisSyncServer -- ReservationController : delegates
+CrisisSyncServer -- ReportController : delegates
+
 
 ' =========================================================
 ' SERVER CONTROLLERS -> ENTITIES
@@ -443,23 +596,53 @@ ResourceControllerServer -- Personnel : manages
 ResourceControllerServer -- Equipment : manages
 ResourceControllerServer -- ResourcePackage : manages
 
-AllocationController -- AllocationStrategy : uses
 AllocationController -- ResourcePackage : allocates
 
+ReservationController -- Task : manages
+ReservationController -- Resource : reserves
+ReservationController -- AssignmentRecord : creates
+ReservationController -- ReservationResult : returns
+
+ReportController -- SlaReport : returns
+ReportController -- ReportResult : returns
+
+SlaReportGenerator -- Event : analyzes
+SlaReportGenerator -- SlaReport : generates
+
+
 ' =========================================================
-' DATABASE ACCESS
+' SERVER CONTROLLERS -> DAO
 ' =========================================================
 
 AuthenticationController -- UserDAO : uses
+
 EventController -- EventDAO : uses
-TaskControllerServer -- TaskDAO : uses
-ResourceControllerServer -- ResourceDAO : uses
 EventController -- SettlementDAO : uses
+
+TaskControllerServer -- TaskDAO : uses
+
+ResourceControllerServer -- ResourceDAO : uses
+
+ReservationController -- TaskDAO : uses
+ReservationController -- ResourceDAO : uses
+ReservationController -- UserDAO : uses
+ReservationController -- AuditLogDAO : records
+
+ReportController -- ReportDAO : uses
+ReportController -- EventDAO : uses
+
+SlaReportGenerator -- EventDAO : reads events
+SlaReportGenerator -- ReportDAO : saves reports
 
 AuthenticationController -- AuditLogDAO : records
 EventController -- AuditLogDAO : records
 TaskControllerServer -- AuditLogDAO : records
 ResourceControllerServer -- AuditLogDAO : records
+
+
+' =========================================================
+' DAO -> DATABASE CONNECTION
+' =========================================================
 
 DatabaseConnection -- UserDAO
 DatabaseConnection -- EventDAO
@@ -467,6 +650,8 @@ DatabaseConnection -- TaskDAO
 DatabaseConnection -- ResourceDAO
 DatabaseConnection -- AuditLogDAO
 DatabaseConnection -- SettlementDAO
+DatabaseConnection -- ReportDAO
+
 
 ' =========================================================
 ' ENTITY RELATIONSHIPS
@@ -478,8 +663,10 @@ Task "1" *-- "1" ResourcePackage : requires
 
 ResourcePackage "1" o-- "0..*" Personnel : contains
 ResourcePackage "1" o-- "0..*" Equipment : contains
+ResourcePackage "1" o-- "0..*" Resource : contains
 
-Task "1" -- "1" Personnel : commander
+Task "1" -- "0..*" AssignmentRecord : has
+Resource "1" -- "0..*" AssignmentRecord : assigned
 
 Task "0..*" -- "0..*" Task : depends on
 
@@ -488,13 +675,22 @@ Task "1" -- "0..*" AuditLog : generates
 
 Event "1" -- "0..1" Settlement : has
 
+Event "1" -- "0..*" SlaReport : included in
+
 User "1" -- "0..1" Personnel : may represent
+
+ReservationResult "1" -- "0..1" Task : contains
+ReservationResult "1" -- "0..*" Resource : contains
+
+ReportResult "1" -- "0..1" SlaReport : contains
 
 ' =========================================================
 ' EXTERNAL SETTLEMENT
 ' =========================================================
 
 EventController -- SettlementSystem : requests settlement
+
+
 
 
 @enduml
