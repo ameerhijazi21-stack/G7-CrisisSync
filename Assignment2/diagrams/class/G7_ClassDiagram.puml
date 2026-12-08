@@ -348,7 +348,7 @@ class NearestAvailableStrategy <<control>> {
     +findBestResources(resources : List)
 }
 
-NearestAvailableStrategy --|> AllocationStrategy
+NearestAvailableStrategy ..|> AllocationStrategy
 
 interface ReportGenerator <<control>> {
     +generate(month) : SlaReport
