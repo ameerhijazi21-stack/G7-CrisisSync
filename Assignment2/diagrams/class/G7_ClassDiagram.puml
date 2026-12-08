@@ -92,6 +92,12 @@ enum ResultStatus {
     COMPLETED
     REJECTED
 }
+enum ReportStatus{
+    OK
+    UNAUTHORIZED
+    INVALID_MONTH
+}
+
 
 
 ' =========================================================
@@ -126,6 +132,18 @@ class ResourceView <<boundary>> {
     +showResourceStatus()
 }
 
+interface ReservationView <<boundary>> {
+    +refreshTask(task)
+    +showReservationSuccess(task)
+    +showConflictAlert(takenResources)
+}
+
+interface ReportView <<boundary>> {
+    +showReportList(reports)
+    +showSlaReport(report)
+    +showError(message)
+}
+
 
 
 class ReservationScreen <<boundary>> {
@@ -149,7 +167,8 @@ class ReportScreen <<boundary>> {
     +showSlaReport(report)
     +showError(message)
 }
-
+ReservationScreen ..|> ReservationView
+ReportScreen ..|> ReportView
 
 ' =========================================================
 ' CLIENT - CONTROLLERS
@@ -245,6 +264,23 @@ class ConnectionToClient <<control>> {
     +setInfo()
 }
 
+' =========================================================
+' SERVER - BOUNDARY (MONITOR)
+' =========================================================
+
+interface ServerEventListener <<boundary>> {
+    +onClientConnected(client : ConnectionToClient)
+    +onClientDisconnected(client : ConnectionToClient)
+    +onMessageReceived(msg : Message)
+}
+
+class ServerMonitorScreen <<boundary>> {
+    +onClientConnected(client : ConnectionToClient)
+    +onClientDisconnected(client : ConnectionToClient)
+    +onMessageReceived(msg : Message)
+}
+
+ServerMonitorScreen ..|> ServerEventListener
 
 ' =========================================================
 ' SERVER - CONTROLLERS
@@ -323,10 +359,10 @@ class SlaReportGenerator <<control>> {
     +calculateHandlingTime(event) : Duration
 }
 
-SlaReportGenerator --|> ReportGenerator
+SlaReportGenerator ..|> ReportGenerator
 
-AllocationController -- AllocationStrategy : uses
-ReportController -- ReportGenerator : uses
+AllocationController "1" -- "1" AllocationStrategy : uses
+ReportController "1" -- "1" ReportGenerator : uses
 
 
 
@@ -351,7 +387,6 @@ class Personnel <<entity>> {
     +isAvailable()
     +reserve()
     +release()
-    +setStatus(status : PersonnelStatus)
 }
 
 class Equipment <<entity>> {
@@ -374,7 +409,6 @@ class ResourcePackage <<entity>> {
     -packageId : String
     +addPersonnel(person : Personnel)
     +addEquipment(equipment : Equipment)
-    +getResources()
 }
 
 class Event <<entity>> {
@@ -394,7 +428,7 @@ class Task <<entity>> {
     -taskId : String
     -name : String
     -estimatedDuration : int
-    -status : TaskStatus
+    -status : TaskState
     +activate()
     +cancel()
     +complete(time)
@@ -418,7 +452,6 @@ class SlaReport <<entity>> {
     -month : String
     -statsByType : Map
     +SlaReport(month, statsByType)
-    +setMessage(text)
 }
 
 class Message <<entity>> {
@@ -434,7 +467,7 @@ class ReservationResult <<entity>> {
 }
 
 class ReportResult <<entity>> {
-    -status : String
+    -status : ReportStatus
     -report : SlaReport
     -message : String
 }
@@ -534,123 +567,120 @@ class SettlementSystem <<boundary>> {
 ' CLIENT BOUNDARY -> CLIENT CONTROL
 ' =========================================================
 
-LoginView -- LoginController : uses
-DispatcherView -- DispatcherController : uses
-TaskView -- TaskController : uses
-ResourceView -- ResourceController : uses
+LoginView "1" -- "1" LoginController : uses
+DispatcherView "1" -- "1" DispatcherController : uses
+TaskView "1" -- "1" TaskController : uses
+ResourceView "1" -- "1" ResourceController : uses
 
-ReservationScreen -- ReservationClientController : uses
-TaskCompletionScreen -- ReservationClientController : uses
-ReportScreen -- ReportClientController : uses
-
+ReservationScreen "1" -- "1" ReservationClientController : uses
+TaskCompletionScreen "1" -- "1" ReservationClientController : uses
+ReportScreen "1" -- "1" ReportClientController : uses
 
 ' =========================================================
 ' CLIENT CONTROL -> CLIENT NETWORK
 ' =========================================================
 
-LoginController -- CrisisSyncClient : sends requests
-DispatcherController -- CrisisSyncClient : sends requests
-TaskController -- CrisisSyncClient : sends requests
-ResourceController -- CrisisSyncClient : sends requests
+LoginController "1" -- "1" CrisisSyncClient : sends requests
+DispatcherController "1" -- "1" CrisisSyncClient : sends requests
+TaskController "1" -- "1" CrisisSyncClient : sends requests
+ResourceController "1" -- "1" CrisisSyncClient : sends requests
 
-ReservationClientController -- CrisisSyncClient : sends requests
-ReportClientController -- CrisisSyncClient : sends requests
+ReservationClientController "1" -- "1" CrisisSyncClient : sends requests
+ReportClientController "1" -- "1" CrisisSyncClient : sends requests
 
 
 ' =========================================================
 ' CLIENT -> SERVER
 ' =========================================================
 
-CrisisSyncClient -- CrisisSyncServer : network communication
-
+CrisisSyncClient "0..*" -- "1" CrisisSyncServer : network communication
 
 ' =========================================================
 ' SERVER NETWORK -> SERVER CONTROLLERS
 ' =========================================================
 
-CrisisSyncServer -- ConnectionToClient : manages
+CrisisSyncServer "1" -- "0..*" ConnectionToClient : manages
+CrisisSyncServer "1" o-- "0..*" ServerEventListener : notifies
 
-CrisisSyncServer -- AuthenticationController : delegates
-CrisisSyncServer -- EventController : delegates
-CrisisSyncServer -- TaskControllerServer : delegates
-CrisisSyncServer -- ResourceControllerServer : delegates
-CrisisSyncServer -- AllocationController : delegates
-CrisisSyncServer -- ReservationController : delegates
-CrisisSyncServer -- ReportController : delegates
+CrisisSyncServer "1" -- "1" AuthenticationController : delegates
+CrisisSyncServer "1" -- "1" EventController : delegates
+CrisisSyncServer "1" -- "1" TaskControllerServer : delegates
+CrisisSyncServer "1" -- "1" ResourceControllerServer : delegates
+CrisisSyncServer "1" -- "1" AllocationController : delegates
+CrisisSyncServer "1" -- "1" ReservationController : delegates
+CrisisSyncServer "1" -- "1" ReportController : delegates
 
 
 ' =========================================================
 ' SERVER CONTROLLERS -> ENTITIES
 ' =========================================================
 
-AuthenticationController -- User : authenticates
+AuthenticationController "1" -- "0..*" User : authenticates
 
-EventController -- Event : manages
-EventController -- Settlement : manages
+EventController "1" -- "0..*" Event : manages
+EventController "1" -- "0..*" Settlement : manages
 
-TaskControllerServer -- Task : manages
-TaskControllerServer -- TaskDependency : manages
-TaskControllerServer -- ResourcePackage : manages
+TaskControllerServer "1" -- "0..*" Task : manages
+TaskControllerServer "1" -- "0..*" TaskDependency : manages
+TaskControllerServer "1" -- "0..*" ResourcePackage : manages
 
-ResourceControllerServer -- Personnel : manages
-ResourceControllerServer -- Equipment : manages
-ResourceControllerServer -- ResourcePackage : manages
+ResourceControllerServer "1" -- "0..*" Personnel : manages
+ResourceControllerServer "1" -- "0..*" Equipment : manages
+ResourceControllerServer "1" -- "0..*" ResourcePackage : manages
 
-AllocationController -- ResourcePackage : allocates
+AllocationController "1" -- "0..*" ResourcePackage : allocates
 
-ReservationController -- Task : manages
-ReservationController -- Resource : reserves
-ReservationController -- AssignmentRecord : creates
-ReservationController -- ReservationResult : returns
+ReservationController "1" -- "0..*" Task : manages
+ReservationController "1" -- "0..*" Resource : reserves
+ReservationController "1" -- "0..*" AssignmentRecord : creates
+ReservationController "1" -- "0..*" ReservationResult : returns
 
-ReportController -- SlaReport : returns
-ReportController -- ReportResult : returns
+ReportController "1" -- "0..*" SlaReport : returns
+ReportController "1" -- "0..*" ReportResult : returns
 
-SlaReportGenerator -- Event : analyzes
-SlaReportGenerator -- SlaReport : generates
-
+SlaReportGenerator "1" -- "0..*" Event : analyzes
+SlaReportGenerator "1" -- "0..*" SlaReport : generates
 
 ' =========================================================
 ' SERVER CONTROLLERS -> DAO
 ' =========================================================
 
-AuthenticationController -- UserDAO : uses
+AuthenticationController "1" -- "1" UserDAO : uses
 
-EventController -- EventDAO : uses
-EventController -- SettlementDAO : uses
+EventController "1" -- "1" EventDAO : uses
+EventController "1" -- "1" SettlementDAO : uses
 
-TaskControllerServer -- TaskDAO : uses
+TaskControllerServer "1" -- "1" TaskDAO : uses
 
-ResourceControllerServer -- ResourceDAO : uses
+ResourceControllerServer "1" -- "1" ResourceDAO : uses
 
-ReservationController -- TaskDAO : uses
-ReservationController -- ResourceDAO : uses
-ReservationController -- UserDAO : uses
-ReservationController -- AuditLogDAO : records
+ReservationController "1" -- "1" TaskDAO : uses
+ReservationController "1" -- "1" ResourceDAO : uses
+ReservationController "1" -- "1" UserDAO : uses
+ReservationController "1" -- "1" AuditLogDAO : records
 
-ReportController -- ReportDAO : uses
-ReportController -- EventDAO : uses
+ReportController "1" -- "1" ReportDAO : uses
+ReportController "1" -- "1" EventDAO : uses
 
-SlaReportGenerator -- EventDAO : reads events
-SlaReportGenerator -- ReportDAO : saves reports
+SlaReportGenerator "1" -- "1" EventDAO : reads events
+SlaReportGenerator "1" -- "1" ReportDAO : saves reports
 
-AuthenticationController -- AuditLogDAO : records
-EventController -- AuditLogDAO : records
-TaskControllerServer -- AuditLogDAO : records
-ResourceControllerServer -- AuditLogDAO : records
-
+AuthenticationController "1" -- "1" AuditLogDAO : records
+EventController "1" -- "1" AuditLogDAO : records
+TaskControllerServer "1" -- "1" AuditLogDAO : records
+ResourceControllerServer "1" -- "1" AuditLogDAO : records
 
 ' =========================================================
 ' DAO -> DATABASE CONNECTION
 ' =========================================================
 
-DatabaseConnection -- UserDAO
-DatabaseConnection -- EventDAO
-DatabaseConnection -- TaskDAO
-DatabaseConnection -- ResourceDAO
-DatabaseConnection -- AuditLogDAO
-DatabaseConnection -- SettlementDAO
-DatabaseConnection -- ReportDAO
+DatabaseConnection "1" -- "1" UserDAO
+DatabaseConnection "1" -- "1" EventDAO
+DatabaseConnection "1" -- "1" TaskDAO
+DatabaseConnection "1" -- "1" ResourceDAO
+DatabaseConnection "1" -- "1" AuditLogDAO
+DatabaseConnection "1" -- "1" SettlementDAO
+DatabaseConnection "1" -- "1" ReportDAO
 
 
 ' =========================================================
@@ -683,12 +713,11 @@ ReservationResult "1" -- "0..1" Task : contains
 ReservationResult "1" -- "0..*" Resource : contains
 
 ReportResult "1" -- "0..1" SlaReport : contains
-
 ' =========================================================
 ' EXTERNAL SETTLEMENT
 ' =========================================================
 
-EventController -- SettlementSystem : requests settlement
+EventController "1" -- "1" SettlementSystem : requests settlement
 
 
 
