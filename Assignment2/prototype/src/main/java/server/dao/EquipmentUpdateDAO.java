@@ -12,8 +12,9 @@ import java.sql.SQLException;
  * OWNER: Ayham.
  * Write queries on the Equipment table with optimistic locking.
  *
- * Race Condition prevention: the UPDATE checks the version the client saw (WHERE version = ?)
- * and increases it in the same statement. MySQL (InnoDB) locks the row while it runs, so when
+ * Race Condition prevention (as in the assignment): the UPDATE succeeds only if the equipment is
+ * still Available and still has the version the client saw, and increases the version in the
+ * same statement. MySQL (InnoDB) locks the row while it runs, so when
  * several clients send the same expected version at the same moment, only the first UPDATE
  * matches; the others find a newer version and change 0 rows.
  */
@@ -22,14 +23,15 @@ public class EquipmentUpdateDAO {
     private static final String UPDATE_OPTIMISTIC_SQL =
             "UPDATE Equipment "
                     + "SET status = ?, current_station_id = ?, version = version + 1, last_status_update = NOW() "
-                    + "WHERE equipment_id = ? AND version = ?";
+                    + "WHERE equipment_id = ? AND status = 'Available' AND version = ?";
 
     private static final String FIND_BY_ID_SQL =
             "SELECT equipment_id, equipment_type, status, current_station_id, engine_hours, "
                     + "last_status_update, version FROM Equipment WHERE equipment_id = ?";
 
     /**
-     * @return number of rows changed: 1 = this client won, 0 = conflict (someone else changed it first)
+     * @return number of rows changed: 1 = this client won,
+     *         0 = conflict (someone else changed it first, or the equipment is not Available)
      * @throws IllegalStateException if the database cannot be reached (the server turns it into an ERROR message)
      */
     public int updateStatusOptimistic(StatusUpdateRequest request) {
