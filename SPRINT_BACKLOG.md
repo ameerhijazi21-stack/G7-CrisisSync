@@ -78,7 +78,7 @@ Hours are filled in by each member for his own tasks.
 
 | Task | Owner | Hours | Status |
 |---|---|---|---|
-| ARCHITECTURE.md in the repository root | Oudai | TODO | To do |
+| ARCHITECTURE.md in the repository root | Oudai | 3 | Done |
 | Merge branches, build both JARs | All | TODO | To do |
 | Test the defense scenario on 4 computers | All | TODO | To do |
 | Submit `G7_Assignment2.zip` on Moodle | Ameer | TODO | To do |
