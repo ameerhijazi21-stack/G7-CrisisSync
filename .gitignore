@@ -6,3 +6,5 @@ out/
 *.vpp.bak
 *.vpp.lck
 db.properties
+dependency-reduced-pom.xml
+*.vpp.bak_*
