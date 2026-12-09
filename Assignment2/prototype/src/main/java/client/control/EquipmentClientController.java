@@ -1,7 +1,10 @@
 package client.control;
 
 import common.entity.Equipment;
+import common.protocol.Message;
+import common.protocol.MessageType;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,13 +21,21 @@ public class EquipmentClientController {
 
     /** Called by the table screen when it opens (and on a Refresh button). */
     public void requestEquipmentList() {
-        // TODO (Mohamed): context.getClient().send(new Message(MessageType.GET_EQUIPMENT_LIST));
+        context.getClient().send(new Message(MessageType.GET_EQUIPMENT_LIST));
     }
 
     /** Called by CrisisSyncClient on EQUIPMENT_LIST. */
     public void handleEquipmentList(List<Equipment> list) {
-        // TODO (Mohamed): convert every Equipment to EquipmentRow (toRow) and call
-        //  context.getEquipmentView().showEquipmentList(rows)
+        List<EquipmentRow> rows = new ArrayList<>();
+        if (list != null) {
+            for (Equipment e : list) {
+                rows.add(toRow(e));
+            }
+        }
+        EquipmentView view = context.getEquipmentView();
+        if (view != null) {
+            view.showEquipmentList(rows);
+        }
     }
 
     /** Called by CrisisSyncClient on ERROR or when the connection drops. */
