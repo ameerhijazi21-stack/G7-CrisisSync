@@ -69,7 +69,7 @@ Hours are filled in by each member for his own tasks.
 | Unified `G7_Assignment2.vpp` with all 6 diagrams (merge PRs #11, #12) | Ameer | 1 | Done |
 | Align Class diagram with sequence diagrams | Oudai | TODO | In progress |
 | Activity diagrams 1–2 (PlantUML, PNG and VP file) | Ayham | TODO | Done |
-| Optimistic locking, event log | Ayham | TODO | In progress |
+| Optimistic locking, event log | Ayham | TODO | Done |
 | Connect screen, equipment table, server monitor | Mohamed | 8 | Done |
 | Package diagram: client.boundary imports common.entity | Mohamed | 1 | Done |
 
