@@ -72,7 +72,7 @@ alt task.state == READY and all resources AVAILABLE
   activate TD
   deactivate TD
   RC --> SRV : result : ReservationResult(SUCCESS, task)
-  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  SRV -> SRV : sendToAllClients(update)
   activate SRV #LightGreen
   SRV -> NA : handleMessageFromServer(TASK_UPDATED)
   activate NA
@@ -106,7 +106,7 @@ else race condition: dispatcherB reserves the same resource at the same moment
   activate TD
   deactivate TD
   RC --> SRV : resultA : ReservationResult(SUCCESS, task)
-  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  SRV -> SRV : sendToAllClients(update)
   SRV -> RC : reservePackage(taskIdB, resourceIds, userIdB)
   RC -> TD : beginTransaction()
   activate TD
@@ -150,7 +150,7 @@ else dispatcherA cancels the task
   activate TD
   deactivate TD
   RC --> SRV : result : ReservationResult(CANCELLED, task)
-  SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+  SRV -> SRV : sendToAllClients(update)
 
 else field commander reports task completion
   FC -> TS : clickReportCompletion(taskId)
@@ -190,7 +190,7 @@ else field commander reports task completion
     activate TD
     deactivate TD
     RC --> SRV : result : ReservationResult(COMPLETED, task)
-    SRV -> SRV : sendToAllClients(TASK_UPDATED, task)
+    SRV -> SRV : sendToAllClients(update)
   end
   deactivate TS
 end
