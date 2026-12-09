@@ -1,8 +1,8 @@
 package server.control;
 
 import common.entity.Equipment;
+import server.dao.EquipmentDAO;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -11,8 +11,14 @@ import java.util.List;
  */
 public class EquipmentQueryController {
 
+    private final EquipmentDAO equipmentDAO = new EquipmentDAO();
+
+    /** Answer to GET_EQUIPMENT_LIST. The SELECT is written to the server event log (defense step 2). */
     public List<Equipment> getAllEquipment() {
-        // TODO (Mohamed): return new EquipmentDAO().findAll();
-        return new ArrayList<>();
+        List<Equipment> list = equipmentDAO.findAll();
+        String description = "READ  SELECT * FROM Equipment ORDER BY equipment_id -> " + list.size() + " rows";
+        System.out.println("[" + description + "]");
+        ServerEvents.fireQueryLogged(description);
+        return list;
     }
 }

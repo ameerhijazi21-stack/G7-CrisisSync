@@ -20,6 +20,12 @@ public final class ServerEvents {
         }
     }
 
+    public static void fireQueryLogged(String description) {
+        for (ServerEventListener l : LISTENERS) {
+            l.queryLogged(description);
+        }
+    }
+
     public static void fireEventLogged(LogEntry entry) {
         for (ServerEventListener l : LISTENERS) {
             l.eventLogged(entry);

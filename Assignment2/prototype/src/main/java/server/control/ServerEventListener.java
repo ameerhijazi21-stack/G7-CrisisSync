@@ -12,4 +12,7 @@ public interface ServerEventListener {
 
     /** Fired by EventLog (Ayham) when a reservation is won or blocked. */
     default void eventLogged(LogEntry entry) { }
+
+    /** Fired by EquipmentQueryController (Mohamed) after a READ (SELECT) for a client. */
+    default void queryLogged(String description) { }
 }
