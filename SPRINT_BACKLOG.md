@@ -80,5 +80,5 @@ Hours are filled in by each member for his own tasks.
 |---|---|---|---|
 | ARCHITECTURE.md in the repository root | Oudai | 3 | Done |
 | Merge branches, build both JARs | All | 2 | Done |
-| Test the defense scenario on 4 computers | All | 3 | To do |
-| Submit `G7_Assignment2.zip` on Moodle | Ameer | 1 | To do |
+| Test the defense scenario on 4 computers | All | 3 | Done |
+| Submit `G7_Assignment2.zip` on Moodle | Ameer | 1 | Done |
