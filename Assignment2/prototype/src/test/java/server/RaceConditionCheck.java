@@ -31,6 +31,11 @@ public class RaceConditionCheck {
             System.out.println("FAIL - equipment " + EQUIPMENT_ID + " not found. Run db/crisissync_proto.sql first.");
             return;
         }
+        if (before.getStatus() != EquipmentStatus.AVAILABLE) {
+            System.out.println("Equipment " + EQUIPMENT_ID + " is " + before.getStatus()
+                    + " - only Available equipment can be updated. Reset it first (see the comment at the top).");
+            return;
+        }
         int version = before.getVersion();
         System.out.println("Equipment " + EQUIPMENT_ID + " before: status " + before.getStatus()
                 + ", version " + version);

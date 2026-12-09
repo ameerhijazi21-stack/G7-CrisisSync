@@ -130,20 +130,20 @@ Several clients see the same equipment row in their tables and change it at the 
 
 ### The mechanism
 
-Table `Equipment` has a `version` column. Every client keeps the version it saw, and sends it with the update (`StatusUpdateRequest.expectedVersion`). The server runs one SQL statement (`EquipmentUpdateDAO.updateStatusOptimistic`):
+Table `Equipment` has a `version` column. Every client keeps the version it saw, and sends it with the update (`StatusUpdateRequest.expectedVersion`). The server runs one SQL statement (`EquipmentUpdateDAO.updateStatusOptimistic`), as defined in the assignment:
 
 ```sql
 UPDATE Equipment
 SET status = ?, current_station_id = ?, version = version + 1, last_status_update = NOW()
-WHERE equipment_id = ? AND version = ?
+WHERE equipment_id = ? AND status = 'Available' AND version = ?
 ```
 
-- The check (`version = ?`) and the change (`version = version + 1`) are in **the same statement**. MySQL (InnoDB) locks the row while the statement runs, so two updates on the same row are executed one after the other, never interleaved.
-- The first request finds the expected version → **1 row changed** → the client wins.
-- The next requests carry the same (now old) version → **0 rows changed** → conflict. Nothing is written, so there is nothing to roll back.
+- The check (`status = 'Available' AND version = ?`) and the change (`version = version + 1`) are in **the same statement**. MySQL (InnoDB) locks the row while the statement runs, so two updates on the same row are executed one after the other, never interleaved.
+- The first request finds the item Available with the expected version → **1 row changed** → the client wins.
+- The next requests carry the same (now old) version, and the item is no longer Available → **0 rows changed** → conflict. Nothing is written, so there is nothing to roll back.
 - No Java locks (`synchronized`) are needed and the controller keeps no shared state: correctness comes from the database, so it also holds if there were several server instances.
 
-Note: the assignment's example query also checks `status = 'Available'`. We check the version only, because the prototype lets a client change to any status (also back to Available or to OutOfService). The version alone already guarantees that only the first of several concurrent updates is applied.
+Because of the `status = 'Available'` condition, a client can change only equipment that is Available (for example reserve it, or mark it OutOfService). An item that is Reserved or OutOfService is reset to Available directly in MySQL Workbench.
 
 ### The flow on the server
 
@@ -152,7 +152,7 @@ Note: the assignment's example query also checks `status = 'Available'`. We chec
 | Rows changed | Result to the client | Event log | Other clients |
 |---|---|---|---|
 | 1 | `UPDATE_SUCCESS` with the fresh row (new version) | `WON` | `EQUIPMENT_UPDATED` broadcast to all clients (`BroadcastController` → `sendToAllClients`) |
-| 0 | `UPDATE_CONFLICT` with the current row | `BLOCKED` (expected vs current version) | nothing is sent |
+| 0 | `UPDATE_CONFLICT` with the current row | `BLOCKED` (version changed, or status not Available) | nothing is sent |
 
 The losing client shows an Alert and its table already holds the winner's row (from the broadcast), so the user can try again on the current version.
 
