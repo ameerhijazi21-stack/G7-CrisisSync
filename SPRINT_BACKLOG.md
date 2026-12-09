@@ -40,7 +40,7 @@ Hours are filled in by each member for his own tasks.
 
 | Task | Owner | Hours | Status |
 |---|---|---|---|
-| Read the assignment, split the work | All | TODO | Done |
+| Read the assignment, split the work | All | 2 | Done |
 | Activity diagram 1 – resource package reservation | Ayham | 2 | Carried over |
 | Activity diagram 2 – SLA report | Ayham | 1 | Carried over |
 | Package diagram (layered ECB) | Mohamed | 2 | Carried over |
@@ -54,7 +54,7 @@ Hours are filled in by each member for his own tasks.
 | SD2 – generate and view SLA reports | Ameer | 4 | Done |
 | Class list required by the sequence diagrams (contract) | Ameer | 2 | Done |
 | Package diagram (layered ECB) | Mohamed | 4 | Done |
-| Class diagram (ECB) + Design Pattern | Oudai | TODO | Done |
+| Class diagram (ECB) + Design Pattern | Oudai | 8 | Done |
 | Activity diagrams 1–2 | Ayham | 3 | Carried over |
 
 ### Sprint 3 – 04.12 to 10.12
@@ -79,6 +79,6 @@ Hours are filled in by each member for his own tasks.
 | Task | Owner | Hours | Status |
 |---|---|---|---|
 | ARCHITECTURE.md in the repository root | Oudai | 3 | Done |
-| Merge branches, build both JARs | All | TODO | To do |
-| Test the defense scenario on 4 computers | All | TODO | To do |
-| Submit `G7_Assignment2.zip` on Moodle | Ameer | TODO | To do |
+| Merge branches, build both JARs | All | 2 | Done |
+| Test the defense scenario on 4 computers | All | 3 | To do |
+| Submit `G7_Assignment2.zip` on Moodle | Ameer | 1 | To do |
