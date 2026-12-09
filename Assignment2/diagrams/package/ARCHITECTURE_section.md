@@ -6,7 +6,7 @@ The system is split into three top-level packages that follow the ECB layers, pl
 
 | Package | Layer | Contents | Depends on |
 |---|---|---|---|
-| `client.boundary` | UI (JavaFX screens) | `ReservationScreen`, `TaskCompletionScreen`, `ReportScreen` | `client.control`, `javafx` |
+| `client.boundary` | UI (JavaFX screens) | `ReservationScreen`, `TaskCompletionScreen`, `ReportScreen` | `client.control`, `common.entity`, `javafx` |
 | `client.control` | Client control + OCSF client | `CrisisSyncClient` (extends `AbstractClient`), `ReservationClientController`, `ReportClientController`, `ReservationView`, `ReportView` | `common.protocol`, `common.entity`, `ocsf.client` |
 | `common.protocol` | Shared messages | `Message`, `ReservationResult`, `ReportResult`, enums `MessageType`, `ResultStatus` | `common.entity` |
 | `common.entity` | Shared domain model | `Task`, `Resource`, `Event`, `AssignmentRecord`, `SlaReport`, enums `TaskState`, `ResourceStatus`, `UserRole`, `EventType` | – |
@@ -17,7 +17,7 @@ The system is split into three top-level packages that follow the ECB layers, pl
 ### Layering rules
 
 1. **Downward dependencies only.** Every dependency goes from a higher layer to a lower one: boundary → control → dao / common → libraries. The dependency graph has no cycles.
-2. **ECB separation.** Boundary packages depend only on their control package. They never depend on `common.entity`, `server.dao` or `jdbc`.
+2. **ECB separation.** Boundary packages call only their control package. They import `common.entity` only to display the objects the controllers pass to them (for example, a screen receives a `Task` to show it, as in the Class and Sequence diagrams). They never depend on `server.dao` or `jdbc`.
 3. **Exclusive database access.** Only `server.dao` uses JDBC, through a private «access» dependency. Clients reach MySQL only through OCSF messages to the server.
 4. **Shared common layer.** `common.entity` and `common.protocol` do not depend on any client or server package, so both JARs include them.
 5. **No upward calls (Observer).** Controllers notify screens through the `ReservationView`, `ReportView` and `ServerEventListener` interfaces, which the screens implement. A live OCSF broadcast (`sendToAllClients`) therefore reaches the JavaFX screens without `control` importing `boundary`.

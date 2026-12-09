@@ -47,6 +47,7 @@ package jdbc as JDBC <<library>> {
 ' ---- client side ----
 CB ..> CC   : <<import>>
 CB ..> FX   : <<import>>
+CB ..> CE   : <<import>>
 CC ..> CP   : <<import>>
 CC ..> CE   : <<import>>
 CC ..> OCL  : <<import>>
@@ -68,7 +69,8 @@ note as N1
   Layering rules
   1. Dependencies point only downward:
      boundary -> control -> dao / common -> libraries. No cycles.
-  2. boundary never depends on entity, dao or jdbc (ECB).
+  2. boundary never depends on dao or jdbc (ECB). It imports
+     common.entity only to display entity objects (e.g. Task).
   3. Only server.dao accesses jdbc (<<access>> = private import).
   4. common.* depends on no client or server package.
   5. Controllers update screens through ReservationView, ReportView
