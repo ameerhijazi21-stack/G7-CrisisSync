@@ -36,16 +36,19 @@ public class EquipmentUpdateController {
         }
 
         Equipment current = updateDAO.findById(equipmentId);
-        String details;
         if (current == null) {
-            details = "equipment does not exist";
-        } else if (current.getVersion() != request.getExpectedVersion()) {
-            details = "expected version " + request.getExpectedVersion() + ", current version " + current.getVersion();
-        } else {
-            details = "status is " + current.getStatus() + ", not Available";
+            EventLog.logBlocked(clientIp, equipmentId, "equipment does not exist");
+            return UpdateResult.notFound(equipmentId);
         }
-        EventLog.logBlocked(clientIp, equipmentId, details);
-        return UpdateResult.conflict(equipmentId, current);
+        if (current.getVersion() != request.getExpectedVersion()) {
+            // another client won the race
+            EventLog.logBlocked(clientIp, equipmentId,
+                    "expected version " + request.getExpectedVersion() + ", current version " + current.getVersion());
+            return UpdateResult.conflict(equipmentId, current);
+        }
+        // same version, so nobody else changed it - the equipment simply is not Available
+        EventLog.logBlocked(clientIp, equipmentId, "status is " + current.getStatus() + ", not Available");
+        return UpdateResult.notAvailable(equipmentId, current);
     }
 
     private static String clientIp(ConnectionToClient client) {
