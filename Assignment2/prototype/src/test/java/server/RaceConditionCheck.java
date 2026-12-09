@@ -14,7 +14,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * with the same expected version. Exactly ONE must succeed.
  *
  * Run from IntelliJ with VM option -Ddb.password=YOUR_PASSWORD after running db/crisissync_proto.sql.
- * The check changes row 101 (status, station and version); run the SQL script again to reset it.
+ * The check changes row 101 (status, station and version). To reset it in MySQL Workbench:
+ *   UPDATE Equipment SET status = 'Available', current_station_id = 1, version = 1 WHERE equipment_id = 101;
  */
 public class RaceConditionCheck {
 

@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class EventLogPanel implements ServerEventListener {
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final TableView<LogEntry> table = new TableView<>();
     private final Label countLabel = new Label("Won: 0   Blocked: 0");
@@ -39,19 +39,19 @@ public class EventLogPanel implements ServerEventListener {
     public Parent createView() {
         TableColumn<LogEntry, String> timeCol = new TableColumn<>("Time");
         timeCol.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getTime().format(TIME)));
-        timeCol.setPrefWidth(95);
+        timeCol.setPrefWidth(70);
 
         TableColumn<LogEntry, String> clientCol = new TableColumn<>("Client");
         clientCol.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getClientIp()));
-        clientCol.setPrefWidth(110);
+        clientCol.setPrefWidth(95);
 
         TableColumn<LogEntry, Integer> equipmentCol = new TableColumn<>("Equipment");
         equipmentCol.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getEquipmentId()));
-        equipmentCol.setPrefWidth(80);
+        equipmentCol.setPrefWidth(75);
 
         TableColumn<LogEntry, String> outcomeCol = new TableColumn<>("Result");
         outcomeCol.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getOutcome().name()));
-        outcomeCol.setPrefWidth(80);
+        outcomeCol.setPrefWidth(75);
         outcomeCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String outcome, boolean empty) {
@@ -70,7 +70,11 @@ public class EventLogPanel implements ServerEventListener {
 
         TableColumn<LogEntry, String> detailsCol = new TableColumn<>("Details");
         detailsCol.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getDetails()));
-        detailsCol.setPrefWidth(260);
+        detailsCol.setMinWidth(220);
+        // Details takes the rest of the panel width, so the version numbers are visible without scrolling
+        detailsCol.prefWidthProperty().bind(table.widthProperty()
+                .subtract(timeCol.widthProperty()).subtract(clientCol.widthProperty())
+                .subtract(equipmentCol.widthProperty()).subtract(outcomeCol.widthProperty()).subtract(18));
 
         table.getColumns().setAll(List.of(timeCol, clientCol, equipmentCol, outcomeCol, detailsCol));
         table.setPlaceholder(new Label("No update attempts yet"));
