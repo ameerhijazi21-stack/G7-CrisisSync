@@ -41,8 +41,8 @@ Hours are filled in by each member for his own tasks.
 | Task | Owner | Hours | Status |
 |---|---|---|---|
 | Read the assignment, split the work | All | TODO | Done |
-| Activity diagram 1 – resource package reservation | Ayham | TODO | Carried over |
-| Activity diagram 2 – SLA report | Ayham | TODO | Carried over |
+| Activity diagram 1 – resource package reservation | Ayham | 2 | Carried over |
+| Activity diagram 2 – SLA report | Ayham | 1 | Carried over |
 | Package diagram (layered ECB) | Mohamed | 2 | Carried over |
 
 ### Sprint 2 – 27.11 to 03.12
@@ -55,7 +55,7 @@ Hours are filled in by each member for his own tasks.
 | Class list required by the sequence diagrams (contract) | Ameer | 2 | Done |
 | Package diagram (layered ECB) | Mohamed | 4 | Done |
 | Class diagram (ECB) + Design Pattern | Oudai | TODO | Done |
-| Activity diagrams 1–2 | Ayham | TODO | Carried over |
+| Activity diagrams 1–2 | Ayham | 3 | Carried over |
 
 ### Sprint 3 – 04.12 to 10.12
 **Goal:** Prototype skeleton, MySQL, OCSF server, Race Condition prevention.
@@ -68,8 +68,8 @@ Hours are filled in by each member for his own tasks.
 | Class diagram: remove duplicates, layout, rename SettlementSystem to BillingAdapter | Ameer | 1 | Done |
 | Unified `G7_Assignment2.vpp` with all 6 diagrams (merge PRs #11, #12) | Ameer | 1 | Done |
 | Align Class diagram with sequence diagrams | Oudai | TODO | In progress |
-| Activity diagrams 1–2 (PlantUML, PNG and VP file) | Ayham | TODO | Done |
-| Optimistic locking, event log | Ayham | TODO | Done |
+| Activity diagrams 1–2 (PlantUML, PNG and VP file) | Ayham | 5 | Done |
+| Optimistic locking, event log | Ayham | 6 | Done |
 | Connect screen, equipment table, server monitor | Mohamed | 8 | Done |
 | Package diagram: client.boundary imports common.entity | Mohamed | 1 | Done |
 
