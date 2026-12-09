@@ -64,8 +64,11 @@ Hours are filled in by each member for his own tasks.
 |---|---|---|---|
 | Shared prototype skeleton, SQL script, task split | Ameer | 5 | Done |
 | Live sync – BroadcastController, status update panel | Ameer | 4 | Done |
+| Sequence diagrams: controller routing, error and rejected branches | Ameer | 2 | Done |
+| Class diagram: remove duplicates, layout, rename SettlementSystem to BillingAdapter | Ameer | 1 | Done |
+| Unified `G7_Assignment2.vpp` with all 6 diagrams (merge PRs #11, #12) | Ameer | 1 | Done |
 | Align Class diagram with sequence diagrams | Oudai | TODO | In progress |
-| Activity diagrams 1–2 | Ayham | TODO | In progress |
+| Activity diagrams 1–2 (PlantUML, PNG and VP file) | Ayham | TODO | Done |
 | Optimistic locking, event log | Ayham | TODO | In progress |
 | Connect screen, equipment table, server monitor | Mohamed | TODO | In progress |
 
@@ -74,7 +77,7 @@ Hours are filled in by each member for his own tasks.
 
 | Task | Owner | Hours | Status |
 |---|---|---|---|
-| ARCHITECTURE.md + unified `G7_Assignment2.vpp` | Oudai | TODO | To do |
+| ARCHITECTURE.md in the repository root | Oudai | TODO | To do |
 | Merge branches, build both JARs | All | TODO | To do |
 | Test the defense scenario on 4 computers | All | TODO | To do |
 | Submit `G7_Assignment2.zip` | TODO | TODO | To do |
