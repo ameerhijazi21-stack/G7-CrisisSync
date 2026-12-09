@@ -67,7 +67,7 @@ Hours are filled in by each member for his own tasks.
 | Sequence diagrams: controller routing, error and rejected branches | Ameer | 2 | Done |
 | Class diagram: remove duplicates, layout, rename SettlementSystem to BillingAdapter | Ameer | 1 | Done |
 | Unified `G7_Assignment2.vpp` with all 6 diagrams (merge PRs #11, #12) | Ameer | 1 | Done |
-| Align Class diagram with sequence diagrams | Oudai | TODO | In progress |
+| Align Class diagram with sequence diagrams | Oudai | 2 | Done |
 | Activity diagrams 1–2 (PlantUML, PNG and VP file) | Ayham | 5 | Done |
 | Optimistic locking, event log | Ayham | 6 | Done |
 | Connect screen, equipment table, server monitor | Mohamed | 8 | Done |

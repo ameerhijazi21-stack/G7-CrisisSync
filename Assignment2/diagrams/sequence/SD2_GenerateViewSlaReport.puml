@@ -40,7 +40,7 @@ RCC -> RS : showReportList(reports)
 loop for each month the administrator selects
   AD -> RS : selectMonth(month)
   RS -> RCC : requestSlaReport(month)
-  RCC -> NC : sendToServer(GET_SLA_REPORT, month)
+  RCC -> NC : sendToServer(GET_SLA_REPORT)
   activate NC
   NC -> SRV : handleMessageFromClient(GET_SLA_REPORT, conn)
   deactivate NC
